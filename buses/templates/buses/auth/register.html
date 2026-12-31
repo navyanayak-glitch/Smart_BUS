@@ -1,20 +1,21 @@
 {% extends 'buses/auth/base.html' %}
+{% block title_i18n %}auth.register.title{% endblock %}
 {% block title %}Create Account | SmartBus{% endblock %}
 {% block content %}
 <section class="auth-card">
-  <p class="eyebrow">PASSENGER ACCOUNT</p><h1>Create your account</h1>
-  <p class="muted">Accounts are passenger-only. Administrator access is assigned separately.</p>
-  {% for message in messages %}<div class="alert alert-danger">{{ message }}</div>{% endfor %}
+  <p class="eyebrow" data-i18n="auth.register.eyebrow">PASSENGER ACCOUNT</p><h1 data-i18n="auth.register.heading">Create your account</h1>
+  <p class="muted" data-i18n="auth.register.subtitle">Accounts are passenger-only. Administrator access is assigned separately.</p>
+  {% for message in messages %}<div class="alert alert-danger" data-i18n-dynamic>{{ message }}</div>{% endfor %}
   <form method="post">{% csrf_token %}
-    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger" data-i18n-dynamic>{{ error }}</div>{% endfor %}
     {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <label for="{{ field.id_for_label }}" data-i18n="auth.register.label.{{ field.html_name }}">{{ field.label }}</label>
       <input id="{{ field.id_for_label }}" class="form-control" name="{{ field.html_name }}" type="{{ field.field.widget.input_type|default:'text' }}" autocomplete="{{ field.field.widget.attrs.autocomplete|default:'' }}" {% if field.field.required %}required{% endif %} value="{% if field.field.widget.input_type != 'password' %}{{ field.value|default:'' }}{% endif %}">
-      {% for error in field.errors %}<small class="error d-block">{{ error }}</small>{% endfor %}
-      {% if field.help_text %}<small class="help d-block">{{ field.help_text|safe }}</small>{% endif %}
+      {% for error in field.errors %}<small class="error d-block" data-i18n-dynamic>{{ error }}</small>{% endfor %}
+      {% if field.help_text %}<small class="help d-block" data-i18n-dynamic>{{ field.help_text|safe }}</small>{% endif %}
     {% endfor %}
-    <button class="btn btn-primary w-100 mt-3" type="submit">Register</button>
+    <button class="btn btn-primary w-100 mt-3" type="submit" data-i18n="auth.register.submit">Register</button>
   </form>
-  <p class="switch-link">Already registered? <a href="{% url 'smartbus-user-login' %}">User Login</a></p>
+  <p class="switch-link"><span data-i18n="auth.register.alreadyText">Already registered?</span> <a href="{% url 'smartbus-user-login' %}" data-i18n="auth.register.loginLink">User Login</a></p>
 </section>
 {% endblock %}

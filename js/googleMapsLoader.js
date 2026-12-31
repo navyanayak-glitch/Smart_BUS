@@ -3,6 +3,7 @@ window.SmartBusGoogleMaps = (() => {
   let configPromise = null;
   let scriptPromise = null;
   const libraries = new Map();
+  const trDyn = (text) => (window.SmartBusI18n ? window.SmartBusI18n.translateDynamicText(text) : String(text ?? ""));
 
   async function getPublicConfig() {
     if (!configPromise) {
@@ -10,7 +11,7 @@ window.SmartBusGoogleMaps = (() => {
       const base = String(cfg.API_BASE_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
       configPromise = fetch(`${base}/maps/config/`, { headers: { Accept: "application/json" } })
         .then(async (response) => {
-          if (!response.ok) throw new Error(`Map configuration could not be loaded (HTTP ${response.status}).`);
+          if (!response.ok) throw new Error(trDyn(`Map configuration could not be loaded (HTTP ${response.status}).`));
           return response.json();
         });
     }
@@ -20,7 +21,7 @@ window.SmartBusGoogleMaps = (() => {
   async function load(requestedLibraries = ["maps", "marker"]) {
     const config = await getPublicConfig();
     if (!config.browserKey) {
-      throw new Error("Google Maps is not configured. Add GOOGLE_MAPS_BROWSER_KEY to the Django .env file.");
+      throw new Error(trDyn("Google Maps is not configured. Add GOOGLE_MAPS_BROWSER_KEY to the Django .env file."));
     }
     if (!window.google?.maps?.importLibrary) {
       if (!scriptPromise) {
@@ -31,7 +32,7 @@ window.SmartBusGoogleMaps = (() => {
             settled = true;
             reject(error);
           };
-          window.gm_authFailure = () => fail(new Error("Google Maps rejected the browser key. Check its website and API restrictions."));
+          window.gm_authFailure = () => fail(new Error(trDyn("Google Maps rejected the browser key. Check its website and API restrictions.")));
           const script = document.createElement("script");
           script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(config.browserKey)}&loading=async&v=weekly&libraries=maps,marker,geometry`;
           script.async = true;
@@ -40,9 +41,9 @@ window.SmartBusGoogleMaps = (() => {
             if (window.google?.maps?.importLibrary) {
               settled = true;
               resolve();
-            } else fail(new Error("Google Maps JavaScript API did not initialize."));
+            } else fail(new Error(trDyn("Google Maps JavaScript API did not initialize.")));
           };
-          script.onerror = () => fail(new Error("Could not load Google Maps JavaScript API. Check network access and key restrictions."));
+          script.onerror = () => fail(new Error(trDyn("Could not load Google Maps JavaScript API. Check network access and key restrictions.")));
           document.head.appendChild(script);
         });
       }

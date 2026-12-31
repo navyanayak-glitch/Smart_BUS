@@ -8,6 +8,10 @@
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
+  const i18n = window.SmartBusI18n || null;
+  const t = (key, vars = {}, fallback = "") => (i18n ? i18n.t(key, vars, fallback) : (fallback || key));
+  const trStop = (name) => (i18n ? i18n.translateStopName(name) : String(name || ""));
+  const trDyn = (txt) => (i18n ? i18n.translateDynamicText(txt) : String(txt ?? ""));
   const urlParams = new URLSearchParams(window.location.search);
 
   // ---------- DOM References ----------
@@ -88,15 +92,150 @@ document.addEventListener("DOMContentLoaded", async () => {
   let simulationElapsedMs = 0;
   let simulationSpeed = 1;
   let lastSimulationPersistAt = 0;
-  const SIMULATION_DURATION_MS = 60000;
+  let lastLivePayload = null;
+  let lastNoticeState = null;
+  let lastProgressState = { progress: 0, started: false, messageKey: "map.progressInitial", messageVars: {} };
+  let lastSimStatusState = { key: "map.simWaitGoogle", vars: {} };
+  let lastDurationSourceKey = "map.scheduleData";
+  let lastDistanceSourceKey = "map.corridorData";
+  let lastDurationRaw = null;
+  let lastDistanceMeters = 0;
+  const DEFAULT_SIMULATION_DURATION_MS = 60000;
+  let simulationDurationMs = DEFAULT_SIMULATION_DURATION_MS;
+  let lastSimTimerText = "";
   const SIMULATION_STORAGE_PREFIX = "smartbus-demo-progress:";
 
-  // Inject Speed (1x, 2x, 4x) and Restart controls next to simulatedBusToggle
+  function parseClockTimeSeconds(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return null;
+    let m = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
+    if (m) {
+      let h = Number(m[1]);
+      const min = Number(m[2]);
+      const sec = Number(m[3] || 0);
+      const meridiem = m[4].toUpperCase();
+      if (meridiem === "PM" && h !== 12) h += 12;
+      if (meridiem === "AM" && h === 12) h = 0;
+      if (h >= 0 && h < 24 && min >= 0 && min < 60 && sec >= 0 && sec < 60) {
+        return h * 3600 + min * 60 + sec;
+      }
+      return null;
+    }
+    m = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return null;
+    const h = Number(m[1]);
+    const min = Number(m[2]);
+    const sec = Number(m[3] || 0);
+    if (h >= 0 && h < 24 && min >= 0 && min < 60 && sec >= 0 && sec < 60) {
+      return h * 3600 + min * 60 + sec;
+    }
+    return null;
+  }
+
+  function computeScheduleDurationMs(routeData) {
+    if (!routeData) return 0;
+    const depSec = parseClockTimeSeconds(routeData.departure);
+    const arrSec = parseClockTimeSeconds(routeData.arrival);
+    if (depSec !== null && arrSec !== null) {
+      let diffSec = arrSec - depSec;
+      if (diffSec <= 0) diffSec += 86400;
+      if (diffSec > 0 && diffSec < 86400) return diffSec * 1000;
+    }
+    const stops = Array.isArray(routeData.stops) ? routeData.stops : [];
+    if (stops.length >= 2) {
+      const firstSec = parseClockTimeSeconds(stops[0]?.departure || stops[0]?.arrival || stops[0]?.time);
+      const lastStop = stops[stops.length - 1];
+      const lastSec = parseClockTimeSeconds(lastStop?.arrival || lastStop?.departure || lastStop?.time);
+      if (firstSec !== null && lastSec !== null) {
+        let diffSec = lastSec - firstSec;
+        if (diffSec <= 0) diffSec += 86400;
+        if (diffSec > 0 && diffSec < 86400) return diffSec * 1000;
+      }
+    }
+    return 0;
+  }
+
+  function parseDurationTextToMs(text) {
+    const raw = String(text || "").trim();
+    if (!raw) return 0;
+    const secOnly = raw.match(/^(\d+(?:\.\d+)?)\s*s$/i);
+    if (secOnly) {
+      const secs = Number(secOnly[1]);
+      return Number.isFinite(secs) && secs > 0 ? Math.round(secs * 1000) : 0;
+    }
+    let totalMinutes = 0;
+    const hrMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:hr|hrs|h)\b/i);
+    const minMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:min|mins|m)\b/i);
+    if (hrMatch) totalMinutes += Number(hrMatch[1]) * 60;
+    if (minMatch) totalMinutes += Number(minMatch[1]);
+    if (Number.isFinite(totalMinutes) && totalMinutes > 0) {
+      return Math.round(totalMinutes * 60000);
+    }
+    return 0;
+  }
+
+  function formatDurationLabelFromMs(ms) {
+    const mins = Math.max(1, Math.round((Number(ms) || 0) / 60000));
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    if (hrs === 0) return `${mins} min`;
+    if (rem === 0) return `${hrs} hr`;
+    return `${hrs} hr ${rem} min`;
+  }
+
+  function resolveRouteDurationMs(routeData, roadSeconds = 0, distanceMeters = 0) {
+    const scheduleMs = computeScheduleDurationMs(routeData);
+    if (scheduleMs > 0) return scheduleMs;
+    const routeTextMs = parseDurationTextToMs(routeData?.duration);
+    if (routeTextMs > 0) return routeTextMs;
+    const rawTextMs = parseDurationTextToMs(lastDurationRaw);
+    if (rawTextMs > 0) return rawTextMs;
+    if (Number.isFinite(roadSeconds) && roadSeconds > 0) {
+      return Math.max(1000, Math.round(roadSeconds * 1000));
+    }
+    if (Number.isFinite(distanceMeters) && distanceMeters > 0) {
+      const estMins = Math.max(1, Math.round((distanceMeters / 1000) / 35 * 60));
+      return estMins * 60000;
+    }
+    return DEFAULT_SIMULATION_DURATION_MS;
+  }
+
+  function formatSimulationClock(ms, showHours = simulationDurationMs >= 3600000) {
+    const clampedMs = Math.max(0, Math.min(simulationDurationMs, Number(ms) || 0));
+    const totalSecs = clampedMs >= simulationDurationMs
+      ? Math.max(0, Math.round(simulationDurationMs / 1000))
+      : Math.max(0, Math.floor(clampedMs / 1000));
+    const hrs = Math.floor(totalSecs / 3600);
+    const mins = Math.floor((totalSecs % 3600) / 60);
+    const secs = totalSecs % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return showHours ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  }
+
+  function formatSimulationTimerPair(elapsedMs = simulationElapsedMs, totalMs = simulationDurationMs) {
+    const safeTotal = Math.max(1000, Number(totalMs) || DEFAULT_SIMULATION_DURATION_MS);
+    const showHours = safeTotal >= 3600000;
+    return `${formatSimulationClock(elapsedMs, showHours)} / ${formatSimulationClock(safeTotal, showHours)}`;
+  }
+
+  function updateSimTimerDisplay(force = false) {
+    const timerEl = document.getElementById("simTimerReadout");
+    if (!timerEl) return;
+    const nextText = formatSimulationTimerPair(simulationElapsedMs, simulationDurationMs);
+    if (force || nextText !== lastSimTimerText) {
+      lastSimTimerText = nextText;
+      timerEl.textContent = nextText;
+    }
+  }
+
+  // Inject Speed (1x, 2x, 4x), timer readout, and Restart controls next to simulatedBusToggle
   if (simulatedBusToggle && simulatedBusToggle.parentElement) {
+    simulatedBusToggle.parentElement.classList.add("flex-wrap");
     const controlsWrap = document.createElement("div");
-    controlsWrap.className = "d-inline-flex align-items-center gap-1 ms-2";
+    controlsWrap.className = "d-inline-flex align-items-center flex-wrap gap-1";
     controlsWrap.innerHTML = `
-      <button type="button" class="btn btn-outline-secondary btn-sm" id="simRestartBtn" title="Restart simulation"><i class="bi bi-arrow-counterclockwise"></i></button>
+      <span class="badge bg-light text-navy border font-monospace" id="simTimerReadout" title="${escapeHtml(t("map.simTimerTitle"))}">00:00 / 01:00</span>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="simRestartBtn" title="${escapeHtml(t("map.restartTitle"))}"><i class="bi bi-arrow-counterclockwise"></i></button>
       <div class="btn-group btn-group-sm" role="group" aria-label="Simulation speed">
         <button type="button" class="btn btn-outline-primary active" data-sim-speed="1">1x</button>
         <button type="button" class="btn btn-outline-primary" data-sim-speed="2">2x</button>
@@ -104,19 +243,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
     `;
     simulatedBusToggle.parentElement.appendChild(controlsWrap);
+    updateSimTimerDisplay(true);
     controlsWrap.querySelector("#simRestartBtn").addEventListener("click", () => {
       stopSimulation(true);
       const key = simulationStorageKey();
       try { if (key) sessionStorage.removeItem(key); } catch (error) { /* Storage is optional. */ }
       if (gRoutePath.length) setSimulatedPosition(gRoutePath[0]);
-      updateJourneyProgress(0, { started: false, message: "Simulation reset to the source stop. Press Play to begin; this is not live GPS." });
-      simulationStatus.textContent = "Simulation reset to source. Press Play to start. Not live GPS.";
+      updateSimTimerDisplay(true);
+      updateJourneyProgress(0, { started: false, messageKey: "map.simResetProgress" });
+      setSimStatus("map.simResetStatus");
     });
     controlsWrap.querySelectorAll("[data-sim-speed]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const newSpeed = Number(btn.dataset.simSpeed) || 1;
         if (simulationPlaying) {
-          simulationElapsedMs = Math.min(SIMULATION_DURATION_MS, (performance.now() - simulationStartedAt) * simulationSpeed);
+          simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, (performance.now() - simulationStartedAt) * simulationSpeed));
           simulationStartedAt = performance.now() - simulationElapsedMs / newSpeed;
         }
         simulationSpeed = newSpeed;
@@ -164,10 +305,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     toast.show();
   }
 
-  function showNotice(text) {
+  function showNotice(text, state = null) {
+    lastNoticeState = state;
     noticeText.innerHTML = text;
     noticeBanner.classList.remove("d-none");
     noticeBanner.classList.add("d-flex");
+  }
+
+  function setSimStatus(key, vars = {}, rawText = "") {
+    lastSimStatusState = key ? { key, vars } : { key: "", vars: {}, rawText };
+    simulationStatus.textContent = key ? t(key, vars) : rawText;
   }
 
   function formatTimestamp(isoString) {
@@ -186,8 +333,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const mins = Math.max(1, Math.round(ms / 60000));
     const h = Math.floor(mins / 60);
     const m = mins % 60;
-    if (h === 0) return `${m} min`;
-    return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+    const raw = h === 0 ? `${m} min` : (m === 0 ? `${h} hr` : `${h} hr ${m} min`);
+    return trDyn(raw);
   }
 
   // ---------- Preserve Back Link to Search Results ----------
@@ -195,17 +342,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   const searchTo = urlParams.get("to") || "";
   const searchDate = urlParams.get("date") || "";
 
-  if (searchFrom && searchTo) {
-    const backParams = new URLSearchParams({
-      from: searchFrom,
-      to: searchTo,
-      ...(searchDate ? { date: searchDate } : {})
-    });
-    backBtn.href = `index.html?${backParams.toString()}#searchResultsSection`;
-  } else {
-    backBtn.href = "index.html#plan";
-    backBtn.innerHTML = `<i class="bi bi-arrow-left me-1"></i>Back to Planner`;
+  function updateBackLink() {
+    if (searchFrom && searchTo) {
+      const backParams = new URLSearchParams({
+        from: searchFrom,
+        to: searchTo,
+        ...(searchDate ? { date: searchDate } : {})
+      });
+      backBtn.href = `index.html?${backParams.toString()}#searchResultsSection`;
+      backBtn.innerHTML = t("map.backToResults");
+    } else {
+      backBtn.href = "index.html#plan";
+      backBtn.innerHTML = t("map.backToPlanner");
+    }
   }
+  updateBackLink();
 
   // Without search endpoints, load actual services and select the requested service.
   const selectorFrom = searchFrom;
@@ -213,9 +364,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   const allSchedules = await SmartBusAPI.fetchAvailableBuses(
     selectorFrom && selectorTo ? { from: selectorFrom, to: selectorTo, summary: "1" } : { summary: "1" }
   );
-  busSelector.innerHTML = allSchedules
-    .map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.busName)} (${escapeHtml(b.from)} → ${escapeHtml(b.to)})</option>`)
-    .join("");
+  function renderBusSelectorOptions() {
+    const prevValue = busSelector.value;
+    busSelector.innerHTML = allSchedules
+      .map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.busName)} (${escapeHtml(trStop(b.from))} → ${escapeHtml(trStop(b.to))})</option>`)
+      .join("");
+    if (prevValue && busSelector.querySelector(`option[value="${CSS.escape(prevValue)}"]`)) {
+      busSelector.value = prevValue;
+    }
+  }
+  renderBusSelectorOptions();
 
   async function initMapEngine() {
     try {
@@ -248,7 +406,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         googleMapEl.classList.add("d-none");
         fallbackMapEl.classList.remove("d-none");
         mapUnavailableMessage.classList.add("d-none");
-        showNotice(`<strong>Google Maps is unavailable:</strong> ${escapeHtml(error.message)} Showing a schematic using saved stop coordinates; it is not a road map.`);
+        showNotice(
+          t("map.googleUnavailable", { msg: escapeHtml(trDyn(error.message)) }),
+          { key: "map.googleUnavailable", vars: { msg: escapeHtml(trDyn(error.message)) } }
+        );
       }
     }
   }
@@ -335,11 +496,73 @@ document.addEventListener("DOMContentLoaded", async () => {
     const s = Math.max(0, Math.round(seconds || 0));
     const mins = Math.floor(s / 60);
     const rem = s % 60;
+    if (i18n && i18n.isKannada()) {
+      return mins > 0 ? `${mins} ನಿಮಿಷ ${rem} ಸೆ.` : `${rem} ಸೆ.`;
+    }
     return mins > 0 ? `${mins} min ${rem}s` : `${rem}s`;
   }
 
+  function applyLiveStatusPayload(live, routeData) {
+    if (!live || !routeData) return;
+    lastLivePayload = live;
+    lastGpsUpdateEl.textContent = `${live.server_time} IST`;
+    const progress = Math.max(0, Math.min(1, Number(live.progress) || 0));
+
+    if (live.status === "in_transit") {
+      trackingStatusBadge.className = "tracking-pill live";
+      trackingStatusBadge.innerHTML = `<span class="status-dot"></span>${escapeHtml(t("map.liveScheduleBadge"))}`;
+      trackingStatusMessage.textContent = t("map.liveInTransit", {
+        cur: trStop(live.current_stop),
+        nxt: trStop(live.next_stop),
+        eta: formatEta(live.eta_next_seconds)
+      });
+      const pt = interpolateRoadPoint(progress) || (Number.isFinite(live.lat) && Number.isFinite(live.lng) ? { lat: live.lat, lng: live.lng } : null);
+      if (pt && mapEngine === "leaflet") {
+        placeLeafletBus(
+          pt.lat,
+          pt.lng,
+          `<strong>${escapeHtml(routeData.busName)}</strong><br>${t("map.popupEnRoute", { stop: escapeHtml(trStop(live.next_stop)) })}<br>${escapeHtml(t("map.popupEta", { eta: formatEta(live.eta_next_seconds) }))}<br><small>${escapeHtml(t("map.popupRealTime", { time: live.server_time }))}</small>`
+        );
+      }
+      updateJourneyProgress(progress, { started: true, messageKey: "map.liveApproaching", messageVars: { time: live.server_time, stop: trStop(live.next_stop) } });
+    } else if (live.status === "before_departure") {
+      trackingStatusBadge.className = "tracking-pill unavailable";
+      trackingStatusBadge.innerHTML = `<span class="status-dot"></span>${escapeHtml(t("map.liveScheduledBadge"))}`;
+      trackingStatusMessage.textContent = t("map.liveBeforeDep", {
+        stop: trStop(live.current_stop),
+        eta: formatEta(live.starts_in_seconds),
+        time: live.server_time
+      });
+      const pt = gRoutePath[0] || (Number.isFinite(live.lat) && Number.isFinite(live.lng) ? { lat: live.lat, lng: live.lng } : null);
+      if (pt && mapEngine === "leaflet") {
+        placeLeafletBus(
+          pt.lat,
+          pt.lng,
+          `<strong>${escapeHtml(routeData.busName)}</strong><br>${escapeHtml(t("map.popupAt", { stop: trStop(live.current_stop) }))}<br><small>${escapeHtml(t("map.popupStartsIn", { eta: formatEta(live.starts_in_seconds) }))}</small>`
+        );
+      }
+      updateJourneyProgress(0, { started: false, messageKey: "map.liveScheduledHint", messageVars: { eta: formatEta(live.starts_in_seconds), time: live.server_time } });
+    } else if (live.status === "completed") {
+      trackingStatusBadge.className = "tracking-pill unavailable";
+      trackingStatusBadge.innerHTML = `<span class="status-dot"></span>${escapeHtml(t("map.liveCompletedBadge"))}`;
+      trackingStatusMessage.textContent = t("map.liveCompletedMsg", {
+        stop: trStop(live.current_stop),
+        time: live.server_time
+      });
+      const pt = gRoutePath[gRoutePath.length - 1] || (Number.isFinite(live.lat) && Number.isFinite(live.lng) ? { lat: live.lat, lng: live.lng } : null);
+      if (pt && mapEngine === "leaflet") {
+        placeLeafletBus(
+          pt.lat,
+          pt.lng,
+          `<strong>${escapeHtml(routeData.busName)}</strong><br>${escapeHtml(t("map.popupArrived", { stop: trStop(live.current_stop) }))}`
+        );
+      }
+      updateJourneyProgress(1, { started: true, messageKey: "map.liveCompletedHint", messageVars: { stop: trStop(live.current_stop), time: live.server_time } });
+    }
+  }
+
   async function pollLiveBusStatus(routeData) {
-    if (!routeData || !routeData.busId || simulationPlaying) return;
+    if (!routeData || !routeData.busId || simulationPlaying || simulationElapsedMs > 0) return;
     try {
       const cfg = window.SMARTBUS_CONFIG || {};
       const base = String(cfg.API_BASE_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
@@ -351,37 +574,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const res = await fetch(`${base}/maps/live/?${params.toString()}`, { headers: { Accept: "application/json" } });
       if (!res.ok) return;
       const live = await res.json();
-      lastGpsUpdateEl.textContent = `${live.server_time} IST`;
-      const progress = Math.max(0, Math.min(1, Number(live.progress) || 0));
-
-      if (live.status === "in_transit") {
-        trackingStatusBadge.className = "tracking-pill live";
-        trackingStatusBadge.innerHTML = `<span class="status-dot"></span>Real-time (Schedule)`;
-        trackingStatusMessage.textContent = `Between ${live.current_stop} and ${live.next_stop}. ETA next stop: ${formatEta(live.eta_next_seconds)}.`;
-        const pt = interpolateRoadPoint(progress) || (Number.isFinite(live.lat) && Number.isFinite(live.lng) ? { lat: live.lat, lng: live.lng } : null);
-        if (pt && mapEngine === "leaflet") {
-          placeLeafletBus(pt.lat, pt.lng, `<strong>${escapeHtml(routeData.busName)}</strong><br>En route to <b>${escapeHtml(live.next_stop)}</b><br>ETA: ${formatEta(live.eta_next_seconds)}<br><small>Real-time IST schedule (${live.server_time})</small>`);
-        }
-        updateJourneyProgress(progress, { started: true, message: `Real-time position (${live.server_time} IST): approaching ${live.next_stop}.` });
-      } else if (live.status === "before_departure") {
-        trackingStatusBadge.className = "tracking-pill unavailable";
-        trackingStatusBadge.innerHTML = `<span class="status-dot"></span>Scheduled`;
-        trackingStatusMessage.textContent = `Departs ${live.current_stop} in ${formatEta(live.starts_in_seconds)}. Current time: ${live.server_time} IST.`;
-        const pt = gRoutePath[0] || (Number.isFinite(live.lat) && Number.isFinite(live.lng) ? { lat: live.lat, lng: live.lng } : null);
-        if (pt && mapEngine === "leaflet") {
-          placeLeafletBus(pt.lat, pt.lng, `<strong>${escapeHtml(routeData.busName)}</strong><br>At ${escapeHtml(live.current_stop)}<br><small>Starts in ${formatEta(live.starts_in_seconds)}</small>`);
-        }
-        updateJourneyProgress(0, { started: false, message: `Scheduled to depart in ${formatEta(live.starts_in_seconds)} (IST ${live.server_time}). Press Play to preview.` });
-      } else if (live.status === "completed") {
-        trackingStatusBadge.className = "tracking-pill unavailable";
-        trackingStatusBadge.innerHTML = `<span class="status-dot"></span>Trip completed`;
-        trackingStatusMessage.textContent = `Scheduled trip finished at ${live.current_stop}. Current time: ${live.server_time} IST.`;
-        const pt = gRoutePath[gRoutePath.length - 1] || (Number.isFinite(live.lat) && Number.isFinite(live.lng) ? { lat: live.lat, lng: live.lng } : null);
-        if (pt && mapEngine === "leaflet") {
-          placeLeafletBus(pt.lat, pt.lng, `<strong>${escapeHtml(routeData.busName)}</strong><br>Arrived at ${escapeHtml(live.current_stop)}`);
-        }
-        updateJourneyProgress(1, { started: true, message: `Completed at ${live.current_stop} (IST ${live.server_time}). Press Play to replay route.` });
-      }
+      applyLiveStatusPayload(live, routeData);
     } catch (err) {
       // Keep map functional even if live poll fails briefly.
     }
@@ -398,14 +591,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const validStops = (routeData.stops || []).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
     if (!validStops.length) {
-      showNotice("No verified coordinates are available for this route.");
+      showNotice(escapeHtml(t("map.noVerifiedCoords")), { key: "map.noVerifiedCoords", vars: {} });
       return;
     }
 
     let pathCoords = validStops.map((s) => ({ lat: s.lat, lng: s.lng }));
     let routeProvider = "stops_fallback";
     let distanceMeters = 0;
-    let durationText = routeData.duration || "";
+    const hasScheduleDuration = computeScheduleDurationMs(routeData) > 0 || parseDurationTextToMs(routeData.duration) > 0;
+    let durationText = hasScheduleDuration
+      ? (routeData.duration || formatDurationLabelFromMs(computeScheduleDurationMs(routeData)))
+      : "";
+    let roadSeconds = 0;
 
     try {
       const road = await SmartBusAPI.getGoogleRoute({ busId: routeData.busId, from: routeData.from, to: routeData.to });
@@ -415,16 +612,22 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       if (Number.isFinite(road.distance_meters) && road.distance_meters > 0) {
         distanceMeters = road.distance_meters;
+        lastDistanceMeters = distanceMeters;
         panelDistance.textContent = `${(distanceMeters / 1000).toFixed(1)} km`;
-        panelDistanceSource.textContent = routeProvider === "osrm" ? "OSRM road route" : (routeProvider === "google" ? "Google Routes" : "Stop distance");
+        lastDistanceSourceKey = routeProvider === "osrm" ? "map.providerOsrm" : (routeProvider === "google" ? "map.providerGoogle" : "map.providerStopDist");
+        panelDistanceSource.textContent = t(lastDistanceSourceKey);
       }
       if (road.duration && String(road.duration).endsWith("s")) {
         const secs = parseInt(road.duration, 10);
         if (Number.isFinite(secs) && secs > 0) {
-          const mins = Math.round(secs / 60);
-          durationText = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`;
-          panelDuration.textContent = durationText;
-          panelDurationSource.textContent = routeProvider === "osrm" ? "Real road ETA" : "Road estimate";
+          roadSeconds = secs;
+          if (!hasScheduleDuration) {
+            durationText = formatDurationLabelFromMs(secs * 1000);
+            lastDurationRaw = durationText;
+            panelDuration.textContent = trDyn(durationText);
+            lastDurationSourceKey = routeProvider === "osrm" ? "map.durationRealEta" : "map.durationRoadEst";
+            panelDurationSource.textContent = t(lastDurationSourceKey);
+          }
         }
       }
     } catch (err) {
@@ -441,15 +644,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Guarantee distance & ETA are always displayed even if external routing falls back.
     if (!distanceMeters && gRouteLengthMeters > 0) {
       distanceMeters = gRouteLengthMeters;
+      lastDistanceMeters = distanceMeters;
       panelDistance.textContent = `${(distanceMeters / 1000).toFixed(1)} km`;
-      panelDistanceSource.textContent = "Estimated stop distance";
+      lastDistanceSourceKey = "map.providerEstDist";
+      panelDistanceSource.textContent = t(lastDistanceSourceKey);
     }
     if (!durationText && distanceMeters > 0) {
       const estMins = Math.max(1, Math.round((distanceMeters / 1000) / 35 * 60));
-      durationText = estMins >= 60 ? `${Math.floor(estMins / 60)}h ${estMins % 60}m` : `${estMins} min`;
-      panelDuration.textContent = durationText;
-      panelDurationSource.textContent = "Estimated travel time";
+      durationText = formatDurationLabelFromMs(estMins * 60000);
+      lastDurationRaw = durationText;
+      panelDuration.textContent = trDyn(durationText);
+      lastDurationSourceKey = "map.durationEstTravel";
+      panelDurationSource.textContent = t(lastDurationSourceKey);
     }
+    simulationDurationMs = resolveRouteDurationMs(routeData, roadSeconds, distanceMeters);
+    simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, simulationElapsedMs));
+    updateSimTimerDisplay(true);
     gRouteStopProgress = validStops.map((s) => {
       let bestIdx = 0;
       let bestDist = Infinity;
@@ -477,8 +687,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         iconAnchor: [13, 13]
       });
       const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(lOverlays);
-      const timeText = [stop.arrival && `Arr: ${stop.arrival}`, stop.departure && `Dep: ${stop.departure}`].filter(Boolean).join(" · ") || "Scheduled stop";
-      marker.bindPopup(`<strong>${escapeHtml(stop.name)}</strong><br><small>Stop #${stop.order || (idx + 1)} · ${escapeHtml(timeText)}</small><br><small class="text-muted">${stop.lat.toFixed(5)}, ${stop.lng.toFixed(5)}</small>`);
+      const timeText = [stop.arrival && t("map.arrShort", { time: stop.arrival }), stop.departure && t("map.depShort", { time: stop.departure })].filter(Boolean).join(" · ") || t("map.popupScheduledStop");
+      marker.bindPopup(`<strong>${escapeHtml(trStop(stop.name))}</strong><br><small>${escapeHtml(t("modal.stopSeq", { seq: stop.order || (idx + 1) }))} · ${escapeHtml(timeText)}</small><br><small class="text-muted">${stop.lat.toFixed(5)}, ${stop.lng.toFixed(5)}</small>`);
       lStopMarkers[idx] = marker;
     });
 
@@ -488,13 +698,27 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Enable interactive Play/Pause simulation
     simulatedBusToggle.disabled = false;
-    simulationStatus.textContent = routeProvider === "osrm"
-      ? "Road route loaded via OpenStreetMap / OSRM. Showing real-time IST status; press Play to simulate."
-      : "Showing saved stop route and real-time IST status. Press Play to simulate.";
+    lastNoticeState = null;
     noticeBanner.classList.add("d-none");
 
-    // Start real-time IST schedule polling every 5 seconds
-    await pollLiveBusStatus(routeData);
+    if (simulationElapsedMs > 0 && gRoutePath.length) {
+      const progress = Math.max(0, Math.min(1, simulationElapsedMs / simulationDurationMs));
+      const point = interpolateRoadPoint(progress);
+      if (point) setSimulatedPosition(point);
+      centerBusBtn.classList.remove("d-none");
+      const completed = progress >= 1;
+      updateJourneyProgress(progress, {
+        started: true,
+        messageKey: completed ? "map.simCompleteProgress" : "map.simPausedProgress"
+      });
+      setSimStatus(
+        completed ? "map.simReached" : "map.simPausedStatus",
+        completed ? { timer: formatSimulationClock(simulationDurationMs) } : {}
+      );
+    } else {
+      setSimStatus(routeProvider === "osrm" ? "map.osrmLoaded" : "map.savedRouteLoaded");
+      await pollLiveBusStatus(routeData);
+    }
     livePollTimer = setInterval(() => pollLiveBusStatus(routeData), 5000);
   }
   // ---------- Google Maps Helpers ----------
@@ -518,19 +742,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     simulationFrame = null;
     simulationPlaying = false;
     if (reset) simulationElapsedMs = 0;
-    simulatedBusToggle.innerHTML = '<i class="bi bi-play-fill me-1"></i>Play';
+    simulatedBusToggle.innerHTML = t("map.play");
+    updateSimTimerDisplay(true);
   }
 
   function setSimulatedPosition(position) {
     if (mapEngine === "leaflet") {
-      placeLeafletBus(position.lat, position.lng, "<strong>Simulated Bus</strong><br><small>Following road route · Not live GPS</small>");
+      placeLeafletBus(position.lat, position.lng, t("map.popupSimBus"));
       return;
     }
     if (!gBusMarker) updateGoogleBusMarker(position);
     else if (gBusMarker.setPosition) gBusMarker.setPosition(position);
     else gBusMarker.position = position;
-    if (gBusMarker.setTitle) gBusMarker.setTitle("Simulated bus — not live GPS");
-    else gBusMarker.title = "Simulated bus — not live GPS";
+    if (gBusMarker.setTitle) gBusMarker.setTitle(t("map.demoDesc"));
+    else gBusMarker.title = t("map.demoDesc");
     currentBusLatLng = position;
   }
 
@@ -561,7 +786,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const now = performance.now();
     if (!key || (!force && now - lastSimulationPersistAt < 1000)) return;
     try {
-      sessionStorage.setItem(key, JSON.stringify({ elapsedMs: simulationElapsedMs, playing }));
+      sessionStorage.setItem(key, JSON.stringify({
+        elapsedMs: simulationElapsedMs,
+        durationMs: simulationDurationMs,
+        playing
+      }));
       lastSimulationPersistAt = now;
     } catch (error) {
       // The active-page tracker still works if browser storage is unavailable.
@@ -569,16 +798,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function restoreSimulationState(routeData) {
+    simulationDurationMs = resolveRouteDurationMs(routeData);
     simulationElapsedMs = 0;
     const key = simulationStorageKey(routeData);
-    if (!key) return;
+    if (!key) {
+      updateSimTimerDisplay(true);
+      return;
+    }
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) || "null");
-      if (!saved || !Number.isFinite(Number(saved.elapsedMs))) return;
-      simulationElapsedMs = Math.max(0, Math.min(SIMULATION_DURATION_MS, Number(saved.elapsedMs)));
+      if (!saved || !Number.isFinite(Number(saved.elapsedMs))) {
+        updateSimTimerDisplay(true);
+        return;
+      }
+      if (Number.isFinite(Number(saved.durationMs)) && Number(saved.durationMs) > 0 && simulationDurationMs === DEFAULT_SIMULATION_DURATION_MS) {
+        simulationDurationMs = Number(saved.durationMs);
+      }
+      simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, Number(saved.elapsedMs)));
     } catch (error) {
       simulationElapsedMs = 0;
     }
+    updateSimTimerDisplay(true);
   }
 
   function journeyStopStates(progress, started) {
@@ -599,27 +839,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     return { states, currentIndex, completedCount: currentIndex, percent };
   }
 
-  function updateJourneyProgress(progress, { started = false, message = "" } = {}) {
+  function updateJourneyProgress(progress, { started = false, message = "", messageKey = "", messageVars = {} } = {}) {
+    lastProgressState = { progress, started, message, messageKey, messageVars };
     const stops = activeRouteData?.stops || [];
     const view = journeyStopStates(progress, started);
     const current = view.currentIndex >= 0 ? stops[view.currentIndex] : null;
-    journeyProgressRoute.textContent = `${activeRouteData?.from || "--"} → ${activeRouteData?.to || "--"}`;
-    journeyCurrentStop.textContent = current ? current.name : (view.percent >= 100 ? "Destination reached" : "--");
+    const displayPercent = view.percent >= 100 ? 100 : Math.min(99, Math.round(view.percent));
+    journeyProgressRoute.textContent = `${activeRouteData ? trStop(activeRouteData.from) : "--"} → ${activeRouteData ? trStop(activeRouteData.to) : "--"}`;
+    journeyCurrentStop.textContent = current ? trStop(current.name) : (view.percent >= 100 ? t("map.destReached") : "--");
     journeyProgressFill.style.width = `${view.percent.toFixed(1)}%`;
-    journeyProgressBar.setAttribute("aria-valuenow", String(Math.round(view.percent)));
-    journeyProgressPercent.textContent = `${Math.round(view.percent)}%`;
-    journeyProgressStopCount.textContent = `${view.completedCount} of ${stops.length} stops completed (${stops.length} total)`;
-    if (message) journeyProgressStatus.textContent = message;
-    else if (view.percent >= 100) journeyProgressStatus.textContent = "Simulated journey complete at the destination. This is not live GPS.";
-    else if (!started) journeyProgressStatus.textContent = `Journey not started. ${stops[0]?.name || "Source"} is the starting stop. Press Play to begin the simulation.`;
-    else journeyProgressStatus.textContent = `Simulated bus is travelling toward ${current?.name || activeRouteData?.to || "the destination"}. Not live GPS.`;
+    journeyProgressBar.setAttribute("aria-valuenow", String(displayPercent));
+    journeyProgressPercent.textContent = `${displayPercent}%`;
+    journeyProgressStopCount.textContent = t("map.stopsCountSummary", { done: view.completedCount, total: stops.length });
+    if (messageKey) journeyProgressStatus.textContent = t(messageKey, messageVars);
+    else if (message) journeyProgressStatus.textContent = message;
+    else if (view.percent >= 100) journeyProgressStatus.textContent = t("map.simCompleteProgress");
+    else if (!started) journeyProgressStatus.textContent = t("map.simNotStarted", { stop: stops[0] ? trStop(stops[0].name) : "" });
+    else journeyProgressStatus.textContent = t("map.simTravelling", { stop: current ? trStop(current.name) : trStop(activeRouteData?.to || "") });
 
     document.querySelectorAll(".route-stop-row[data-stop-idx]").forEach((row) => {
       const index = Number(row.dataset.stopIdx);
       const status = view.states[index] || "upcoming";
       row.dataset.journeyStatus = status;
       const label = row.querySelector(".stop-progress-state");
-      if (label) label.textContent = status === "current" ? "Current stop" : status === "completed" ? "Completed" : "Upcoming";
+      if (label) label.textContent = status === "current" ? t("map.statusCurrentStop") : status === "completed" ? t("map.statusCompleted") : t("map.statusUpcoming");
     });
     updateStopMarkerStates(view.states);
   }
@@ -649,51 +892,59 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   window.addEventListener("pagehide", () => {
     if (!simulationPlaying) return;
-    simulationElapsedMs = Math.min(SIMULATION_DURATION_MS, (performance.now() - simulationStartedAt) * simulationSpeed);
+    simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, (performance.now() - simulationStartedAt) * simulationSpeed));
     persistSimulationState(false, true);
   });
 
   async function toggleSimulation() {
     if (!gRoutePath.length || (mapEngine !== "google" && mapEngine !== "leaflet")) return;
     if (simulationPlaying) {
-      simulationElapsedMs = Math.min(SIMULATION_DURATION_MS, (performance.now() - simulationStartedAt) * simulationSpeed);
+      simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, (performance.now() - simulationStartedAt) * simulationSpeed));
       stopSimulation(false);
       persistSimulationState(false, true);
-      updateJourneyProgress(simulationElapsedMs / SIMULATION_DURATION_MS, {
+      updateJourneyProgress(simulationElapsedMs / simulationDurationMs, {
         started: true,
-        message: "Simulation paused. Progress is simulated and is not live GPS."
+        messageKey: "map.simPausedProgress"
       });
-      simulationStatus.textContent = "Simulation paused. This is not live GPS.";
+      setSimStatus("map.simPausedStatus");
       return;
     }
 
     if (mapEngine === "leaflet") {
-      if (simulationElapsedMs >= SIMULATION_DURATION_MS) {
+      if (simulationElapsedMs >= simulationDurationMs) {
         simulationElapsedMs = 0;
+        updateSimTimerDisplay(true);
         updateJourneyProgress(0, { started: false });
       }
       simulationPlaying = true;
       simulationStartedAt = performance.now() - simulationElapsedMs / simulationSpeed;
-      simulatedBusToggle.innerHTML = '<i class="bi bi-pause-fill me-1"></i>Pause';
+      simulatedBusToggle.innerHTML = t("map.pause");
       centerBusBtn.classList.remove("d-none");
-      simulationStatus.textContent = "Simulated bus is moving along the road route. Not live GPS.";
+      setSimStatus("map.simMoving");
 
       const animateLeaflet = (now) => {
         if (!simulationPlaying) return;
-        simulationElapsedMs = Math.min(SIMULATION_DURATION_MS, (now - simulationStartedAt) * simulationSpeed);
-        const progress = simulationElapsedMs / SIMULATION_DURATION_MS;
+        simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, (now - simulationStartedAt) * simulationSpeed));
+        const progress = simulationElapsedMs / simulationDurationMs;
+        const timerText = formatSimulationTimerPair(simulationElapsedMs, simulationDurationMs);
+        updateSimTimerDisplay();
         const point = interpolateRoadPoint(progress);
         if (point) setSimulatedPosition(point);
         updateJourneyProgress(progress, { started: true });
         persistSimulationState(true);
         const stopIdx = gRouteStopProgress.findIndex((p) => p > progress);
         const nextStop = stopIdx >= 0 ? activeRouteData?.stops?.[stopIdx] : null;
-        const nextLabel = nextStop ? nextStop.name : "Destination reached";
-        simulationStatus.textContent = `Next stop: ${nextLabel} (${simulationSpeed}x Simulation · Not live GPS)`;
-        if (progress < 1) simulationFrame = requestAnimationFrame(animateLeaflet);
-        else {
+        const nextLabel = nextStop ? trStop(nextStop.name) : t("map.destReached");
+        setSimStatus("map.simNextStop", { label: nextLabel, speed: simulationSpeed, timer: timerText });
+        if (progress < 1) {
+          simulationFrame = requestAnimationFrame(animateLeaflet);
+        } else {
+          simulationElapsedMs = simulationDurationMs;
           stopSimulation(false);
-          simulationStatus.textContent = "Simulation reached the destination. Press Play to replay.";
+          persistSimulationState(false, true);
+          updateJourneyProgress(1, { started: true });
+          updateSimTimerDisplay(true);
+          setSimStatus("map.simReached", { timer: formatSimulationClock(simulationDurationMs) });
         }
       };
       simulationFrame = requestAnimationFrame(animateLeaflet);
@@ -702,39 +953,45 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const { spherical } = await google.maps.importLibrary("geometry");
     if (!gRouteLengthMeters || !spherical?.interpolate) {
-      simulationStatus.textContent = "Simulation unavailable because the road path has no measurable length.";
+      setSimStatus("", {}, trDyn("Simulation unavailable because the road path has no measurable length."));
       return;
     }
-    if (simulationElapsedMs >= SIMULATION_DURATION_MS) {
+    if (simulationElapsedMs >= simulationDurationMs) {
       simulationElapsedMs = 0;
+      updateSimTimerDisplay(true);
       updateJourneyProgress(0, { started: false });
     }
     simulationPlaying = true;
     simulationStartedAt = performance.now() - simulationElapsedMs / simulationSpeed;
-    simulatedBusToggle.innerHTML = '<i class="bi bi-pause-fill me-1"></i>Pause';
+    simulatedBusToggle.innerHTML = t("map.pause");
     centerBusBtn.classList.remove("d-none");
     if (!gBusMarker) setSimulatedPosition(gRoutePath[0]);
-    simulationStatus.textContent = "Simulated bus is moving from source to destination. Not live GPS.";
+    setSimStatus("map.simMoving");
 
     const animate = (now) => {
       if (!simulationPlaying) return;
-      simulationElapsedMs = Math.min(SIMULATION_DURATION_MS, (now - simulationStartedAt) * simulationSpeed);
-      const progress = simulationElapsedMs / SIMULATION_DURATION_MS;
+      simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, (now - simulationStartedAt) * simulationSpeed));
+      const progress = simulationElapsedMs / simulationDurationMs;
+      const timerText = formatSimulationTimerPair(simulationElapsedMs, simulationDurationMs);
+      updateSimTimerDisplay();
       const point = routePointAtProgress(progress, spherical);
       const position = { lat: point.lat(), lng: point.lng() };
       setSimulatedPosition(position);
       updateJourneyProgress(progress, { started: true });
       persistSimulationState(true);
       const nextStop = getNextSimulatedStop(progress, spherical);
-      const nextEta = nextStop?.arrivalTime || nextStop?.departureTime || "";
-      const nextLabel = nextStop ? `${nextStop.name}${nextEta ? ` – arriving ${nextEta}` : ""}` : "Destination reached";
-      simulationStatus.textContent = `Next stop: ${nextLabel} (${simulationSpeed}x Simulation · Not live GPS)`;
-      if (progress < 1) simulationFrame = requestAnimationFrame(animate);
-      else {
+      const nextEta = nextStop?.arrival || nextStop?.departure || nextStop?.arrivalTime || nextStop?.departureTime || "";
+      const nextLabel = nextStop ? `${trStop(nextStop.name)}${nextEta ? ` – ${nextEta}` : ""}` : t("map.destReached");
+      setSimStatus("map.simNextStop", { label: nextLabel, speed: simulationSpeed, timer: timerText });
+      if (progress < 1) {
+        simulationFrame = requestAnimationFrame(animate);
+      } else {
+        simulationElapsedMs = simulationDurationMs;
         stopSimulation(false);
         persistSimulationState(false, true);
         updateJourneyProgress(1, { started: true });
-        simulationStatus.textContent = "Simulation complete at the destination. Press Play to run it again. Not live GPS.";
+        updateSimTimerDisplay(true);
+        setSimStatus("map.simCompleteStatus", { timer: formatSimulationClock(simulationDurationMs) });
       }
     };
     simulationFrame = requestAnimationFrame(animate);
@@ -742,7 +999,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   simulatedBusToggle.addEventListener("click", () => {
     toggleSimulation().catch((error) => {
-      simulationStatus.textContent = `Simulation unavailable: ${error.message}`;
+      setSimStatus("", {}, `Simulation unavailable: ${error.message}`);
     });
   });
 
@@ -769,13 +1026,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     gSpherical = null;
     gRouteLengthMeters = 0;
     simulatedBusToggle.disabled = true;
-    simulationStatus.textContent = "Available after Google calculates the road route.";
+    setSimStatus("map.simWaitGoogle");
     const stops = routeData.stops || [];
     const locatedStops = stops.filter((stop) => Number.isFinite(stop.lat) && Number.isFinite(stop.lng));
     if (!locatedStops.length) {
-      showNotice("<strong>Stop locations unavailable:</strong> this timetable segment has no verified coordinates to map.");
-      simulationStatus.textContent = "Simulation unavailable because route stop coordinates are missing.";
-      updateJourneyProgress(simulationElapsedMs / SIMULATION_DURATION_MS, {
+      showNotice(escapeHtml(t("map.noVerifiedCoords")), { key: "map.noVerifiedCoords", vars: {} });
+      setSimStatus("", {}, trDyn("Simulation unavailable because route stop coordinates are missing."));
+      updateJourneyProgress(simulationElapsedMs / simulationDurationMs, {
         started: simulationElapsedMs > 0,
         message: simulationElapsedMs > 0
           ? "Saved simulated progress is shown, but stop coordinates are missing so the bus position cannot be restored."
@@ -837,23 +1094,34 @@ document.addEventListener("DOMContentLoaded", async () => {
       })];
       gCurrentBounds = bounds;
       if (Number.isFinite(route.distance_meters)) {
+        lastDistanceMeters = route.distance_meters;
         panelDistance.textContent = `${(route.distance_meters / 1000).toFixed(1)} km`;
-        panelDistanceSource.textContent = "Google Routes API";
+        lastDistanceSourceKey = "map.providerGoogle";
+        panelDistanceSource.textContent = t(lastDistanceSourceKey);
       }
       const seconds = Number.parseFloat(String(route.duration || "").replace(/s$/, ""));
-      if (Number.isFinite(seconds)) {
-        panelDuration.textContent = formatMillisDuration(seconds * 1000);
-        panelDurationSource.textContent = "Google Routes API estimate";
+      const hasScheduleDuration = computeScheduleDurationMs(routeData) > 0 || parseDurationTextToMs(routeData.duration) > 0;
+      if (Number.isFinite(seconds) && seconds > 0 && !hasScheduleDuration) {
+        lastDurationRaw = formatDurationLabelFromMs(seconds * 1000);
+        panelDuration.textContent = trDyn(lastDurationRaw);
+        lastDurationSourceKey = "map.durationRoadEst";
+        panelDurationSource.textContent = t(lastDurationSourceKey);
       }
+      simulationDurationMs = resolveRouteDurationMs(routeData, Number.isFinite(seconds) ? seconds : 0, route.distance_meters);
+      simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, simulationElapsedMs));
+      updateSimTimerDisplay(true);
       simulatedBusToggle.disabled = false;
-      simulationStatus.textContent = "Road route ready. Play starts a simulated bus journey; it is not live GPS.";
+      setSimStatus("map.googleReady");
     } catch (error) {
       gRoutePath = [];
       gRouteCumulativeMeters = [];
       gRouteStopProgress = [];
       gRouteLengthMeters = 0;
-      simulationStatus.textContent = "Simulation unavailable because Google did not calculate this road route.";
-      showNotice(`<strong>Google road route unavailable:</strong> ${escapeHtml(error.message)} Actual scheduled stop markers are shown without an estimated connecting line.`);
+      setSimStatus("map.simWaitGoogle");
+      showNotice(
+        t("map.googleRouteUnavailable", { msg: escapeHtml(trDyn(error.message)) }),
+        { key: "map.googleRouteUnavailable", vars: { msg: escapeHtml(trDyn(error.message)) } }
+      );
     }
 
     let AdvancedMarkerElement = null;
@@ -868,7 +1136,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const roleClass = isStart ? "is-start" : isEnd ? "is-end" : "is-mid";
       const label = isStart ? "S" : isEnd ? "D" : String(index + 1);
       const position = { lat: stop.lat, lng: stop.lng };
-      const title = `${stop.name}${stop.time ? ` (${stop.time})` : ""}`;
+      const title = `${trStop(stop.name)}${stop.time ? ` (${stop.time})` : ""}`;
       const marker = AdvancedMarkerElement
         ? new AdvancedMarkerElement({ map: gMap, position, title, content: createStopBadgeElement(label, roleClass) })
         : new google.maps.Marker({
@@ -879,7 +1147,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               strokeColor: "#ffffff", strokeWeight: 2.5 }
           });
       const openInfo = () => {
-        gInfoWindow.setContent(`<div style="min-width:190px;font-family:Inter,sans-serif;"><strong style="color:#0b2545;font-size:13px;">${escapeHtml(stop.name)}</strong><div style="margin-top:6px;font-size:12px;color:#1769aa;font-weight:600;">Stop #${stop.order}</div><small>Arrival: ${escapeHtml(stop.arrival || "Not listed")}</small><br><small>Departure: ${escapeHtml(stop.departure || "Not listed")}</small></div>`);
+        gInfoWindow.setContent(`<div style="min-width:190px;font-family:Inter,'Noto Sans Kannada',sans-serif;"><strong style="color:#0b2545;font-size:13px;">${escapeHtml(trStop(stop.name))}</strong><div style="margin-top:6px;font-size:12px;color:#1769aa;font-weight:600;">${escapeHtml(t("modal.stopSeq", { seq: stop.order }))}</div><small>${escapeHtml(t("modal.arrivalLabel"))} ${escapeHtml(stop.arrival || t("common.notListed"))}</small><br><small>${escapeHtml(t("modal.departureLabel"))} ${escapeHtml(stop.departure || t("common.notListed"))}</small></div>`);
         gInfoWindow.open({ anchor: marker, map: gMap });
         highlightStopInPanel(index);
       };
@@ -890,22 +1158,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       showNotice("<strong>Some timetable stops have no coordinates.</strong> They remain in the scheduled stop list but cannot be placed on the map or included in road routing.");
     }
     if (simulationElapsedMs > 0 && gRoutePath.length && gSpherical) {
-      const point = routePointAtProgress(simulationElapsedMs / SIMULATION_DURATION_MS, gSpherical);
+      const point = routePointAtProgress(simulationElapsedMs / simulationDurationMs, gSpherical);
       setSimulatedPosition({ lat: point.lat(), lng: point.lng() });
       centerBusBtn.classList.remove("d-none");
-      updateJourneyProgress(simulationElapsedMs / SIMULATION_DURATION_MS, {
+      updateJourneyProgress(simulationElapsedMs / simulationDurationMs, {
         started: true,
-        message: "Saved simulated position restored after refresh. Press Play to continue; this is not live GPS."
+        messageKey: "map.simPausedProgress"
       });
-      simulationStatus.textContent = "Simulation restored paused at the saved position. Press Play to continue. Not live GPS.";
+      setSimStatus("map.simPausedStatus");
     } else if (gRoutePath.length) {
       updateJourneyProgress(0, { started: false });
     } else {
-      updateJourneyProgress(simulationElapsedMs / SIMULATION_DURATION_MS, {
+      updateJourneyProgress(simulationElapsedMs / simulationDurationMs, {
         started: simulationElapsedMs > 0,
-        message: simulationElapsedMs > 0
-          ? "Saved simulated progress is shown, but the road route could not be rebuilt. Simulation cannot continue."
-          : "Journey not started. Simulation is unavailable until a road route can be calculated."
+        messageKey: "map.simWaitGoogle"
       });
     }
     gMap.fitBounds(gCurrentBounds, 48);
@@ -1051,7 +1317,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!stop) return "";
       const isStart = index === 0;
       const isEnd = index === stops.length - 1;
-      const label = `${isStart ? "START · " : isEnd ? "END · " : `#${stop.order} · `}${stop.name}`;
+      const startPrefix = i18n?.isKannada() ? "ಆರಂಭ · " : "START · ";
+      const endPrefix = i18n?.isKannada() ? "ಅಂತ್ಯ · " : "END · ";
+      const label = `${isStart ? startPrefix : isEnd ? endPrefix : `#${stop.order} · `}${trStop(stop.name)}`;
       const labelWidth = Math.min(178, Math.max(78, label.length * 6.1 + 18));
       const candidates = [
         { x: stop.x - labelWidth / 2, y: stop.y - 39 },
@@ -1076,7 +1344,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       placedLabels.push(labelBox);
       const labelX = labelBox.x + labelBox.width / 2;
       const labelY = labelBox.y + labelBox.height / 2;
-      return `<g class="fb-stop-node ${isStart ? "is-start" : isEnd ? "is-end" : ""}" data-stop-idx="${index}" role="button" tabindex="0" aria-label="Stop ${stop.order}: ${escapeHtml(stop.name)}" style="cursor:pointer">
+      return `<g class="fb-stop-node ${isStart ? "is-start" : isEnd ? "is-end" : ""}" data-stop-idx="${index}" role="button" tabindex="0" aria-label="${escapeHtml(t("map.roleStop", { num: stop.order }))}: ${escapeHtml(trStop(stop.name))}" style="cursor:pointer">
         <path d="M ${stop.x} ${stop.y} L ${labelX} ${labelY}" stroke="#17251e" stroke-width="3" opacity=".9"/>
         <path d="M ${stop.x} ${stop.y} L ${labelX} ${labelY}" stroke="#f8fafc" stroke-width="1.4" opacity=".95"/>
         <rect x="${labelBox.x}" y="${labelBox.y}" width="${labelBox.width}" height="${labelBox.height}" rx="8" fill="#f8fafc" fill-opacity=".96" stroke="#17324d" stroke-opacity=".5"/>
@@ -1101,7 +1369,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     fbView.scale = 1;
     fbView.tx = 0;
     fbView.ty = 0;
-    showNotice("<strong>Linear route diagram:</strong> stops are placed in service order from source to destination. Background roads are illustrative, not satellite imagery or a road-verified route.");
+    showNotice(t("map.linearDiagramNotice"), { key: "map.linearDiagramNotice", vars: {} });
   }
 
   function showFallbackStopPopup(index) {
@@ -1110,11 +1378,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     fallbackPopup.innerHTML = `
       <div class="d-flex justify-content-between align-items-start gap-2">
         <div>
-          <strong class="text-navy d-block small">${escapeHtml(stop.name)}</strong>
-          <small class="text-muted d-block">${escapeHtml(stop.standName)}</small>
-          <span class="badge bg-primary-subtle text-primary-emphasis mt-1">Stop #${stop.order} · ${escapeHtml(stop.time)}</span>
+          <strong class="text-navy d-block small">${escapeHtml(trStop(stop.name))}</strong>
+          <small class="text-muted d-block">${escapeHtml(trStop(stop.standName || ""))}</small>
+          <span class="badge bg-primary-subtle text-primary-emphasis mt-1">${escapeHtml(t("modal.stopSeq", { seq: stop.order }))} · ${escapeHtml(stop.time || "")}</span>
         </div>
-        <button type="button" class="btn-close btn-close-sm" id="closeFbPopup" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-sm" id="closeFbPopup" aria-label="${escapeHtml(t("common.close"))}"></button>
       </div>`;
     fallbackPopup.classList.remove("d-none");
     document.getElementById("closeFbPopup")?.addEventListener("click", () => {
@@ -1230,13 +1498,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       const marker = gStopMarkers[index];
       if (marker && gInfoWindow) {
         gInfoWindow.setContent(`
-          <div style="min-width:170px;font-family:Inter,sans-serif;">
-            <strong style="color:#0b2545;font-size:13px;">${escapeHtml(stop.name)}</strong><br>
-            <small style="color:#64748b;">${escapeHtml(stop.standName)}</small>
+          <div style="min-width:170px;font-family:Inter,'Noto Sans Kannada',sans-serif;">
+            <strong style="color:#0b2545;font-size:13px;">${escapeHtml(trStop(stop.name))}</strong><br>
+            <small style="color:#64748b;">${escapeHtml(trStop(stop.standName || ""))}</small>
             <div style="margin-top:6px;font-size:12px;color:#1769aa;font-weight:600;">
-              Stop #${stop.order}<br>
-              Arrival: ${escapeHtml(stop.arrival || "Not listed")}<br>
-              Departure: ${escapeHtml(stop.departure || "Not listed")}
+              ${escapeHtml(t("modal.stopSeq", { seq: stop.order }))}<br>
+              ${escapeHtml(t("modal.arrivalLabel"))} ${escapeHtml(stop.arrival || t("common.notListed"))}<br>
+              ${escapeHtml(t("modal.departureLabel"))} ${escapeHtml(stop.departure || t("common.notListed"))}
             </div>
           </div>`);
         gInfoWindow.open({ anchor: marker, map: gMap });
@@ -1249,23 +1517,39 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderBusInfoPanel(routeData) {
     headerBusName.textContent = routeData.busName;
     headerBusNumber.textContent = routeData.busNumber;
-    headerBusType.textContent = routeData.busType;
-    headerBusType.className = `bus-type-pill ${routeData.busType.toLowerCase()}`;
-    headerCorridorLabel.textContent = `${routeData.from} → ${routeData.to} · ${routeData.stops.length} stops`;
+    headerBusType.textContent = trDyn(routeData.busType);
+    headerBusType.className = `bus-type-pill ${String(routeData.busType || "Service").toLowerCase()}`;
+    headerCorridorLabel.textContent = t("map.headerSummary", {
+      from: trStop(routeData.from),
+      to: trStop(routeData.to),
+      count: routeData.stops.length
+    });
 
-    panelDays.textContent = routeData.days;
-    panelSource.textContent = routeData.from;
-    panelDeparture.textContent = routeData.departure;
-    panelDestination.textContent = routeData.to;
-    panelArrival.textContent = routeData.arrival;
+    const daysRaw = Array.isArray(routeData.days)
+      ? (routeData.days.length ? routeData.days.join(", ") : "Not listed")
+      : (routeData.days || "Not listed");
+    panelDays.textContent = trDyn(daysRaw);
+    panelSource.textContent = trStop(routeData.from);
+    panelDeparture.textContent = routeData.departure || "—";
+    panelDestination.textContent = trStop(routeData.to);
+    panelArrival.textContent = routeData.arrival || "—";
 
-    panelDuration.textContent = routeData.duration || "Unavailable";
-    panelDurationSource.textContent = routeData.duration ? "Sample timetable" : "Not provided";
-    panelDistance.textContent = routeData.distanceKm ? `${routeData.distanceKm} km` : "Unavailable";
-    panelDistanceSource.textContent = routeData.distanceKm ? "Corridor record" : "Not provided";
+    const scheduleDurationMs = computeScheduleDurationMs(routeData);
+    const resolvedDurationLabel = routeData.duration || (scheduleDurationMs > 0 ? formatDurationLabelFromMs(scheduleDurationMs) : null);
+    lastDurationRaw = resolvedDurationLabel;
+    lastDurationSourceKey = resolvedDurationLabel
+      ? (routeData.busId && scheduleDurationMs > 0 ? "map.scheduleData" : "map.durationSample")
+      : "common.notProvided";
+    panelDuration.textContent = resolvedDurationLabel ? trDyn(resolvedDurationLabel) : t("common.unavailable");
+    panelDurationSource.textContent = t(lastDurationSourceKey);
 
-    stopsCountBadge.textContent = `${routeData.stops.length} stops`;
-    const initialProgress = simulationElapsedMs / SIMULATION_DURATION_MS;
+    lastDistanceMeters = routeData.distanceKm ? Number(routeData.distanceKm) * 1000 : 0;
+    lastDistanceSourceKey = routeData.distanceKm ? "map.distanceCorridor" : "common.notProvided";
+    panelDistance.textContent = routeData.distanceKm ? `${routeData.distanceKm} km` : t("common.unavailable");
+    panelDistanceSource.textContent = t(lastDistanceSourceKey);
+
+    stopsCountBadge.textContent = t("common.stopsCount", { count: routeData.stops.length });
+    const initialProgress = simulationElapsedMs / simulationDurationMs;
     const initialStopStates = journeyStopStates(initialProgress, simulationElapsedMs > 0).states;
 
     orderedStopsList.innerHTML = routeData.stops
@@ -1273,28 +1557,29 @@ document.addEventListener("DOMContentLoaded", async () => {
         const inSegment =
           idx >= routeData.segmentStartIndex && idx <= routeData.segmentEndIndex;
         const roleLabel =
-          idx === 0 ? "Origin" : idx === routeData.stops.length - 1 ? "Destination" : `Stop ${s.order}`;
+          idx === 0 ? t("map.roleOrigin") : idx === routeData.stops.length - 1 ? t("map.roleDest") : t("map.roleStop", { num: s.order });
+        const statusLabel = initialStopStates[idx] === "current"
+          ? t("map.statusCurrentStop")
+          : initialStopStates[idx] === "completed" ? t("map.statusCompleted") : t("map.statusUpcoming");
         return `
           <button type="button" class="route-stop-row ${inSegment ? "in-segment" : ""}" data-stop-idx="${idx}" data-journey-status="${initialStopStates[idx] || "upcoming"}">
             <div class="stop-seq-dot">${s.order}</div>
             <div class="flex-grow-1 text-start">
-              <strong class="d-block small text-navy">${escapeHtml(s.name)}</strong>
-              <small class="text-muted d-block">${escapeHtml(s.standName)}</small>
+              <strong class="d-block small text-navy">${escapeHtml(trStop(s.name))}</strong>
+              <small class="text-muted d-block">${escapeHtml(trStop(s.standName || ""))}</small>
             </div>
             <div class="text-end">
               <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">#${s.order}</span>
-              <small class="d-block text-muted" style="font-size:0.65rem;">Arr ${escapeHtml(s.arrival || "--")}</small>
-              <small class="d-block text-muted" style="font-size:0.65rem;">Dep ${escapeHtml(s.departure || "--")}</small>
-              <small class="d-block text-muted" style="font-size:0.65rem;">${roleLabel} · <span class="stop-progress-state">${initialStopStates[idx] === "current" ? "Current stop" : initialStopStates[idx] === "completed" ? "Completed" : "Upcoming"}</span></small>
+              <small class="d-block text-muted" style="font-size:0.65rem;">${escapeHtml(t("map.arrShort", { time: s.arrival || "--" }))}</small>
+              <small class="d-block text-muted" style="font-size:0.65rem;">${escapeHtml(t("map.depShort", { time: s.departure || "--" }))}</small>
+              <small class="d-block text-muted" style="font-size:0.65rem;">${escapeHtml(roleLabel)} · <span class="stop-progress-state">${escapeHtml(statusLabel)}</span></small>
             </div>
           </button>`;
       })
       .join("");
     updateJourneyProgress(initialProgress, {
       started: simulationElapsedMs > 0,
-      message: simulationElapsedMs > 0
-        ? "Saved simulated progress restored. The map route is loading; this is not live GPS."
-        : "Journey not started. Press Play to begin the simulated bus journey."
+      messageKey: simulationElapsedMs > 0 ? "map.simPausedProgress" : "map.progressInitial"
     });
   }
 
@@ -1307,24 +1592,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ---------- Tracking State Helpers ----------
   function setTrackingStatusUI(state, message) {
     const labelMap = {
-      live: "Live GPS Active",
-      connecting: "Connecting GPS…",
-      connected: "Waiting for GPS",
-      unavailable: "Live tracking unavailable"
+      live: t("map.trackingLive"),
+      connecting: t("map.trackingConnecting"),
+      connected: t("map.trackingConnected"),
+      unavailable: t("map.trackingUnavailablePill")
     };
     trackingStatusBadge.className = `tracking-pill ${state}`;
-    trackingStatusBadge.innerHTML = `<span class="status-dot"></span>${labelMap[state] || "Unavailable"}`;
-    trackingStatusMessage.textContent = message;
+    trackingStatusBadge.innerHTML = `<span class="status-dot"></span>${escapeHtml(labelMap[state] || t("common.unavailable"))}`;
+    trackingStatusMessage.textContent = trDyn(message);
   }
 
   function handleIncomingPosition(pos) {
     if (simulationPlaying) {
-      simulationElapsedMs = Math.min(SIMULATION_DURATION_MS, (performance.now() - simulationStartedAt) * simulationSpeed);
+      simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, (performance.now() - simulationStartedAt) * simulationSpeed));
       stopSimulation(false);
       persistSimulationState(false, true);
-      updateJourneyProgress(simulationElapsedMs / SIMULATION_DURATION_MS, {
+      updateJourneyProgress(simulationElapsedMs / simulationDurationMs, {
         started: true,
-        message: "Demo movement paused when GPS telemetry arrived. Stop progress remains labelled as simulated, not GPS-confirmed."
+        messageKey: "map.simPausedProgress"
       });
     }
     lastGpsUpdateEl.textContent = formatTimestamp(pos.timestamp);
@@ -1339,8 +1624,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function stopAllTracking() {
     stopLivePolling();
+    lastLivePayload = null;
     if (simulationPlaying) {
-      simulationElapsedMs = Math.min(SIMULATION_DURATION_MS, (performance.now() - simulationStartedAt) * simulationSpeed);
+      simulationElapsedMs = Math.max(0, Math.min(simulationDurationMs, (performance.now() - simulationStartedAt) * simulationSpeed));
       stopSimulation(false);
       persistSimulationState(false, true);
     } else {
@@ -1352,9 +1638,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     currentBusLatLng = null;
     centerBusBtn.classList.add("d-none");
-    lastGpsUpdateEl.textContent = "Unavailable";
-    currentCoordsEl.textContent = "Unavailable";
-    setTrackingStatusUI("unavailable", "Bus GPS position is unavailable. The map shows the scheduled route and stop locations only.");
+    lastGpsUpdateEl.textContent = t("common.unavailable");
+    currentCoordsEl.textContent = t("common.unavailable");
+    setTrackingStatusUI("unavailable", t("map.trackingUnavailableMsg"));
   }
 
   fitRouteBtn.addEventListener("click", () => {
@@ -1396,15 +1682,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (!data) {
         activeRouteData = null;
-        headerBusName.textContent = "Route not found";
-        headerCorridorLabel.textContent = "Please select another bus from the list.";
+        headerBusName.textContent = t("map.routeNotFound");
+        headerCorridorLabel.textContent = t("map.selectAnotherBus");
         journeyProgressRoute.textContent = "-- → --";
         journeyCurrentStop.textContent = "--";
         journeyProgressPercent.textContent = "0%";
-        journeyProgressStopCount.textContent = "0 stops";
+        journeyProgressStopCount.textContent = t("common.stopsCount", { count: 0 });
         journeyProgressFill.style.width = "0%";
         journeyProgressBar.setAttribute("aria-valuenow", "0");
-        journeyProgressStatus.textContent = "Journey progress is unavailable because this route could not be loaded.";
+        journeyProgressStatus.textContent = t("map.progressUnavailable");
         orderedStopsList.innerHTML = "";
         return;
       }
@@ -1425,20 +1711,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       } else {
         renderFallbackRoute(data);
         simulatedBusToggle.disabled = true;
-        simulationStatus.textContent = "Schematic preview only. Simulated road movement needs Google Maps and Routes API.";
-        updateJourneyProgress(simulationElapsedMs / SIMULATION_DURATION_MS, {
+        setSimStatus("map.schematicNoSim");
+        updateJourneyProgress(simulationElapsedMs / simulationDurationMs, {
           started: simulationElapsedMs > 0,
-          message: simulationElapsedMs > 0
-            ? "Saved journey progress is shown; the schematic preview does not simulate movement."
-            : "Journey not started. The schematic shows stop order, not live or simulated bus movement."
+          messageKey: simulationElapsedMs > 0 ? "map.schematicSaved" : "map.schematicNotStarted"
         });
       }
 
-      // Attempt live GPS WebSocket connection (explicitly shows unavailable if not ready)
-      activeTrackingConn = SmartBusAPI.connectLiveTracking(data.busId, {
-        onPosition: handleIncomingPosition,
-        onStatus: setTrackingStatusUI
-      });
+      // Attempt live GPS WebSocket connection (only overwrite status if real WebSocket URL is configured or not Leaflet schedule mode)
+      if (mapEngine !== "leaflet" || (window.SMARTBUS_CONFIG && window.SMARTBUS_CONFIG.WS_BASE_URL)) {
+        activeTrackingConn = SmartBusAPI.connectLiveTracking(data.busId, {
+          onPosition: handleIncomingPosition,
+          onStatus: setTrackingStatusUI
+        });
+      }
     } finally {
       loadingOverlay.classList.add("d-none");
     }
@@ -1446,6 +1732,61 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   busSelector.addEventListener("change", () => {
     loadSelectedRoute({ busId: busSelector.value });
+  });
+
+  i18n?.onChange(() => {
+    updateBackLink();
+    renderBusSelectorOptions();
+    const restartBtn = document.getElementById("simRestartBtn");
+    if (restartBtn) restartBtn.title = t("map.restartTitle");
+    const timerReadout = document.getElementById("simTimerReadout");
+    if (timerReadout) timerReadout.title = t("map.simTimerTitle");
+    if (lastNoticeState && !noticeBanner.classList.contains("d-none")) {
+      showNotice(t(lastNoticeState.key, lastNoticeState.vars), lastNoticeState);
+    }
+    if (activeRouteData) {
+      const savedDurationRaw = lastDurationRaw;
+      const savedDurationSrc = lastDurationSourceKey;
+      const savedDistMeters = lastDistanceMeters;
+      const savedDistSrc = lastDistanceSourceKey;
+      renderBusInfoPanel(activeRouteData);
+      if (savedDurationRaw) {
+        lastDurationRaw = savedDurationRaw;
+        lastDurationSourceKey = savedDurationSrc;
+        panelDuration.textContent = trDyn(savedDurationRaw);
+        panelDurationSource.textContent = t(savedDurationSrc);
+      }
+      if (savedDistMeters > 0) {
+        lastDistanceMeters = savedDistMeters;
+        lastDistanceSourceKey = savedDistSrc;
+        panelDistance.textContent = `${(savedDistMeters / 1000).toFixed(1)} km`;
+        panelDistanceSource.textContent = t(savedDistSrc);
+      }
+      if (simulationPlaying) {
+        simulatedBusToggle.innerHTML = t("map.pause");
+      }
+      if (lastSimStatusState.key) {
+        setSimStatus(lastSimStatusState.key, lastSimStatusState.vars);
+      }
+      if (lastLivePayload && !simulationPlaying) {
+        applyLiveStatusPayload(lastLivePayload, activeRouteData);
+      } else {
+        updateJourneyProgress(lastProgressState.progress, lastProgressState);
+      }
+      if (mapEngine === "fallback") {
+        renderFallbackRoute(activeRouteData);
+      } else if (mapEngine === "leaflet" && lStopMarkers.length) {
+        (activeRouteData.stops || []).forEach((stop, idx) => {
+          const m = lStopMarkers[idx];
+          if (!m) return;
+          const timeText = [stop.arrival && t("map.arrShort", { time: stop.arrival }), stop.departure && t("map.depShort", { time: stop.departure })].filter(Boolean).join(" · ") || t("map.popupScheduledStop");
+          m.setPopupContent(`<strong>${escapeHtml(trStop(stop.name))}</strong><br><small>${escapeHtml(t("modal.stopSeq", { seq: stop.order || (idx + 1) }))} · ${escapeHtml(timeText)}</small><br><small class="text-muted">${stop.lat.toFixed(5)}, ${stop.lng.toFixed(5)}</small>`);
+        });
+      }
+    } else {
+      lastGpsUpdateEl.textContent = t("common.unavailable");
+      currentCoordsEl.textContent = t("common.unavailable");
+    }
   });
 
   // ---------- Initialize Map & First Route ----------

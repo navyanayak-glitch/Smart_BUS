@@ -15,6 +15,7 @@ const SmartBusAPI = (() => {
   const USE_REMOTE_API = Boolean(cfg.USE_REMOTE_API);
   const API_BASE_URL = cfg.API_BASE_URL || "/api";
   const WS_BASE_URL = cfg.WS_BASE_URL || "";
+  const trDyn = (text) => (window.SmartBusI18n ? window.SmartBusI18n.translateDynamicText(text) : String(text ?? ""));
 
   /** Convert "hh:mm AM/PM" into minutes since midnight for accurate segment/transfer math. */
   function parseTimeToMinutes(timeStr) {
@@ -58,13 +59,24 @@ const SmartBusAPI = (() => {
   return {
     /** Fetch all stops or filter by autocomplete query. Future: GET /api/stops/?q= */
     async getStops(query = "") {
+      const i18n = window.SmartBusI18n;
+      const trimmed = String(query || "").trim();
       if (USE_REMOTE_API) {
-        const res = await fetch(`${API_BASE_URL}/stops/?q=${encodeURIComponent(query)}`);
-        if (!res.ok) throw new Error(`Could not load stops (${res.status}).`);
+        if (i18n && i18n.hasKannadaChars(trimmed)) {
+          const res = await fetch(`${API_BASE_URL}/stops/`);
+          if (!res.ok) throw new Error(trDyn(`Could not load stops (${res.status}).`));
+          const all = await res.json();
+          return all.filter((s) => i18n.matchesStopQuery(s, trimmed));
+        }
+        const res = await fetch(`${API_BASE_URL}/stops/?q=${encodeURIComponent(trimmed)}`);
+        if (!res.ok) throw new Error(trDyn(`Could not load stops (${res.status}).`));
         return res.json();
       }
-      const q = query.trim().toLowerCase();
+      const q = trimmed.toLowerCase();
       if (!q) return [...BUS_DATA.stops];
+      if (i18n) {
+        return BUS_DATA.stops.filter((s) => i18n.matchesStopQuery(s, trimmed));
+      }
       return BUS_DATA.stops.filter(
         (s) =>
           s.name.toLowerCase().includes(q) ||
@@ -75,25 +87,25 @@ const SmartBusAPI = (() => {
 
     /** Load stop metadata and its date-filtered timetable services. */
     async getStopInformation(stopId, date = "") {
-      if (!USE_REMOTE_API) throw new Error("Bus stop details need the connected database API.");
+      if (!USE_REMOTE_API) throw new Error(trDyn("Bus stop details need the connected database API."));
       const params = new URLSearchParams(date ? { date } : {});
       const suffix = params.size ? `?${params.toString()}` : "";
       const res = await fetch(`${API_BASE_URL}/stops/${encodeURIComponent(stopId)}/info/${suffix}`, {
         headers: { Accept: "application/json" }
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || `Could not load bus stop information (${res.status}).`);
+      if (!res.ok) throw new Error(trDyn(data.detail || `Could not load bus stop information (${res.status}).`));
       return data;
     },
 
     /** Query coordinate-backed nearby stops; location is sent only for this request. */
     async getNearbyStops(lat, lng, limit = 5) {
-      if (!USE_REMOTE_API) throw new Error("Nearby stops need the connected database API.");
+      if (!USE_REMOTE_API) throw new Error(trDyn("Nearby stops need the connected database API."));
       console.debug("[SmartBus nearby] Sending location to Django:", { latitude: lat, longitude: lng });
       const csrfRes = await fetch(`${API_BASE_URL}/csrf/`, { credentials: "include", headers: { Accept: "application/json" } });
       const csrfData = await csrfRes.json().catch(() => ({}));
       if (!csrfRes.ok || !csrfData.csrfToken) {
-        throw new Error("Could not prepare the secure nearby-stop request. Refresh the page and try again.");
+        throw new Error(trDyn("Could not prepare the secure nearby-stop request. Refresh the page and try again."));
       }
       const body = new URLSearchParams({
         lat: String(lat), lng: String(lng), limit: String(limit),
@@ -106,7 +118,7 @@ const SmartBusAPI = (() => {
         body
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || `Nearby bus stops could not be loaded (server returned ${res.status}). Please try again.`);
+      if (!res.ok) throw new Error(trDyn(data.detail || `Nearby bus stops could not be loaded (server returned ${res.status}). Please try again.`));
       console.debug("[SmartBus nearby] Django nearby-stop response:", data);
       return data;
     },
@@ -118,7 +130,7 @@ const SmartBusAPI = (() => {
         headers: { Accept: "application/json" }
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Favourite routes could not be loaded.");
+      if (!res.ok) throw new Error(trDyn(data.detail || "Favourite routes could not be loaded."));
       return data;
     },
 
@@ -130,7 +142,7 @@ const SmartBusAPI = (() => {
       });
       const csrfData = await csrfRes.json().catch(() => ({}));
       if (!csrfRes.ok || !csrfData.csrfToken) {
-        throw new Error("Could not prepare a secure favourite request. Refresh the page and try again.");
+        throw new Error(trDyn("Could not prepare a secure favourite request. Refresh the page and try again."));
       }
       const body = new URLSearchParams({
         service_id: serviceId,
@@ -146,7 +158,7 @@ const SmartBusAPI = (() => {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const error = new Error(data.detail || `Favourite update failed (${res.status}).`);
+        const error = new Error(trDyn(data.detail || `Favourite update failed (${res.status}).`));
         error.loginRequired = Boolean(data.loginRequired);
         throw error;
       }
@@ -155,13 +167,13 @@ const SmartBusAPI = (() => {
 
     /** Ask Django to call the Google Routes API without exposing its server key. */
     async getGoogleRoute({ busId, from = "", to = "" }) {
-      if (!USE_REMOTE_API) throw new Error("Google road routing needs the connected Django API.");
+      if (!USE_REMOTE_API) throw new Error(trDyn("Google road routing needs the connected Django API."));
       const params = new URLSearchParams({ service_id: busId, from, to });
       const res = await fetch(`${API_BASE_URL}/maps/route/?${params.toString()}`, {
         headers: { Accept: "application/json" }
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || `Google road route could not be loaded (HTTP ${res.status}).`);
+      if (!res.ok) throw new Error(trDyn(data.detail || `Google road route could not be loaded (HTTP ${res.status}).`));
       return data;
     },
 
@@ -175,7 +187,7 @@ const SmartBusAPI = (() => {
     async getPopularRoutes() {
       if (USE_REMOTE_API) {
         const res = await fetch(`${API_BASE_URL}/routes/popular/`);
-        if (!res.ok) throw new Error(`Could not load routes (${res.status}).`);
+        if (!res.ok) throw new Error(trDyn(`Could not load routes (${res.status}).`));
         return res.json();
       }
       return [...BUS_DATA.popularRoutes];
@@ -206,7 +218,7 @@ const SmartBusAPI = (() => {
     async getUpcomingSchedules(filter = "all") {
       if (USE_REMOTE_API) {
         const res = await fetch(`${API_BASE_URL}/departures/?filter=${encodeURIComponent(filter)}`);
-        if (!res.ok) throw new Error(`Could not load departures (${res.status}).`);
+        if (!res.ok) throw new Error(trDyn(`Could not load departures (${res.status}).`));
         return res.json();
       }
       const items = [...BUS_DATA.schedules].sort(
@@ -241,7 +253,7 @@ const SmartBusAPI = (() => {
         const res = await fetch(`${API_BASE_URL}/journeys/?${params.toString()}`);
         if (!res.ok) {
           const error = await res.json().catch(() => ({}));
-          throw new Error(error.detail || `Could not search the timetable (${res.status}).`);
+          throw new Error(trDyn(error.detail || `Could not search the timetable (${res.status}).`));
         }
         databaseResult = await res.json();
         // Keep the existing sample connecting suggestions for routes where that
@@ -577,7 +589,7 @@ const SmartBusAPI = (() => {
       if (!USE_REMOTE_API || !WS_BASE_URL) {
         onStatus?.(
           "unavailable",
-          "Live tracking unavailable — Django Channels GPS WebSocket is not connected yet."
+          trDyn("Live tracking unavailable — Django Channels GPS WebSocket is not connected yet.")
         );
         return { disconnect() {} };
       }
@@ -587,18 +599,18 @@ const SmartBusAPI = (() => {
       const wsUrl = `${WS_BASE_URL.replace(/\/$/, "")}/tracking/${encodeURIComponent(busId)}/`;
 
       try {
-        onStatus?.("connecting", "Connecting to live GPS stream…");
+        onStatus?.("connecting", trDyn("Connecting to live GPS stream…"));
         socket = new WebSocket(wsUrl);
 
         socket.addEventListener("open", () => {
-          onStatus?.("connected", "Connected to live GPS feed. Waiting for telemetry…");
+          onStatus?.("connected", trDyn("Connected to live GPS feed. Waiting for telemetry…"));
         });
 
         socket.addEventListener("message", (event) => {
           try {
             const data = JSON.parse(event.data);
             if (typeof data.lat === "number" && typeof data.lng === "number") {
-              onStatus?.("live", "Live GPS active");
+              onStatus?.("live", trDyn("Live GPS active"));
               onPosition?.({
                 lat: data.lat,
                 lng: data.lng,
@@ -614,16 +626,16 @@ const SmartBusAPI = (() => {
         });
 
         socket.addEventListener("error", () => {
-          onStatus?.("unavailable", "Live GPS connection error. Tracking unavailable.");
+          onStatus?.("unavailable", trDyn("Live GPS connection error. Tracking unavailable."));
         });
 
         socket.addEventListener("close", () => {
           if (!closedByUser) {
-            onStatus?.("unavailable", "Live GPS stream disconnected.");
+            onStatus?.("unavailable", trDyn("Live GPS stream disconnected."));
           }
         });
       } catch (err) {
-        onStatus?.("unavailable", "Unable to open live GPS WebSocket.");
+        onStatus?.("unavailable", trDyn("Unable to open live GPS WebSocket."));
       }
 
       return {

@@ -1,16 +1,17 @@
 {% extends 'buses/auth/base.html' %}
+{% block title_i18n %}auth.userLogin.title{% endblock %}
 {% block title %}User Login | SmartBus{% endblock %}
 {% block content %}
 <section class="auth-card">
-  <p class="eyebrow">WELCOME BACK</p><h1>User Login</h1>
-  <p class="muted">Sign in with your email address or username.</p>
-  {% for message in messages %}<div class="alert alert-danger">{{ message }}</div>{% endfor %}
+  <p class="eyebrow" data-i18n="auth.userLogin.eyebrow">WELCOME BACK</p><h1 data-i18n="auth.userLogin.heading">User Login</h1>
+  <p class="muted" data-i18n="auth.userLogin.subtitle">Sign in with your email address or username.</p>
+  {% for message in messages %}<div class="alert alert-danger" data-i18n-dynamic>{{ message }}</div>{% endfor %}
   <form method="post">{% csrf_token %}
-    <label for="id_identity">Email or Username</label><input id="id_identity" class="form-control" name="identity" autocomplete="username" required value="{{ form.identity.value|default:'' }}">
-    <label for="id_password">Password</label><input id="id_password" class="form-control" type="password" name="password" autocomplete="current-password" required>
-    <button class="btn btn-primary w-100 mt-3" type="submit">Log in</button>
+    <label for="id_identity" data-i18n="auth.userLogin.identityLabel">Email or Username</label><input id="id_identity" class="form-control" name="identity" autocomplete="username" required value="{{ form.identity.value|default:'' }}">
+    <label for="id_password" data-i18n="auth.userLogin.passwordLabel">Password</label><input id="id_password" class="form-control" type="password" name="password" autocomplete="current-password" required>
+    <button class="btn btn-primary w-100 mt-3" type="submit" data-i18n="auth.userLogin.submit">Log in</button>
   </form>
-  <p class="switch-link">New to SmartBus? <a href="{% url 'smartbus-user-register' %}">Create an account</a></p>
-  <p class="switch-link"><a href="{% url 'smartbus-admin-login' %}">Admin Login</a></p>
+  <p class="switch-link"><span data-i18n="auth.userLogin.newText">New to SmartBus?</span> <a href="{% url 'smartbus-user-register' %}" data-i18n="auth.userLogin.createLink">Create an account</a></p>
+  <p class="switch-link"><a href="{% url 'smartbus-admin-login' %}" data-i18n="auth.userLogin.adminLink">Admin Login</a></p>
 </section>
 {% endblock %}

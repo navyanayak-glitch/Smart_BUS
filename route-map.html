@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="SmartBus scheduled route map and bus stop locations for Udupi and Kundapura.">
-  <title>SmartBus | Scheduled Route Map</title>
+  <meta name="description" data-i18n="meta.map.description" content="SmartBus scheduled route map and bus stop locations for Udupi and Kundapura.">
+  <title data-i18n="meta.map.title">SmartBus | Scheduled Route Map</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body class="bg-light-page">
   <!-- Sticky Top Navigation (Preserved SmartBus Theme) -->
@@ -19,19 +19,26 @@
     <div class="container">
       <a class="navbar-brand d-flex align-items-center gap-2" href="index.html#home">
         <span class="brand-icon"><i class="bi bi-bus-front-fill"></i></span>
-        <span>Smart<span class="brand-blue">Bus</span><small class="brand-tag">ROUTE &amp; TRACKING</small></span>
+        <span>Smart<span class="brand-blue">Bus</span><small class="brand-tag" data-i18n="nav.brandTag.tracking">ROUTE &amp; TRACKING</small></span>
       </a>
-      <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mapNav" aria-controls="mapNav" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
+      <div class="d-flex align-items-center gap-2 order-lg-last ms-auto ms-lg-2">
+        <div class="lang-switcher" role="group" data-i18n-aria="nav.langSwitchAria" aria-label="Language switch">
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">English</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" class="lang-btn" data-lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
+        </div>
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mapNav" aria-controls="mapNav" aria-expanded="false" data-i18n-aria="nav.toggleNavAria" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
       <div class="collapse navbar-collapse" id="mapNav">
         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-          <li class="nav-item"><a class="nav-link" href="index.html#home">Home</a></li>
-          <li class="nav-item"><a class="nav-link" href="index.html#popular-routes">Popular Routes</a></li>
-          <li class="nav-item"><a class="nav-link active" href="route-map.html">Scheduled Route Map</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#home" data-i18n="nav.home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#popular-routes" data-i18n="nav.popularRoutes">Popular Routes</a></li>
+          <li class="nav-item"><a class="nav-link active" href="route-map.html" data-i18n="nav.routeMap">Scheduled Route Map</a></li>
           <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
             <a class="btn btn-outline-primary btn-sm px-3 rounded-pill" href="admin.html">
-              <i class="bi bi-sliders2 me-1"></i>Route Studio
+              <i class="bi bi-sliders2 me-1"></i><span data-i18n="nav.routeStudio">Route Studio</span>
             </a>
           </li>
         </ul>
@@ -44,21 +51,21 @@
     <div class="container py-3">
       <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div class="d-flex flex-wrap align-items-center gap-3">
-          <a href="index.html#searchResultsSection" id="backToResultsBtn" class="btn btn-light border rounded-pill btn-sm px-3 fw-semibold">
+          <a href="index.html#searchResultsSection" id="backToResultsBtn" class="btn btn-light border rounded-pill btn-sm px-3 fw-semibold" data-i18n-html="map.backToResults">
             <i class="bi bi-arrow-left me-1"></i>Back to Search Results
           </a>
           <div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-              <h1 class="h5 fw-bold text-navy mb-0" id="headerBusName">Loading route…</h1>
+              <h1 class="h5 fw-bold text-navy mb-0" id="headerBusName" data-i18n="map.loadingRoute">Loading route…</h1>
               <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill" id="headerBusNumber">--</span>
               <span class="bus-type-pill express" id="headerBusType">Express</span>
             </div>
-            <p class="small text-muted mb-0" id="headerCorridorLabel">Preparing stop coordinates and route path…</p>
+            <p class="small text-muted mb-0" id="headerCorridorLabel" data-i18n="map.preparing">Preparing stop coordinates and route path…</p>
           </div>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <label for="busSelector" class="small fw-semibold text-muted mb-0">Switch Bus:</label>
+          <label for="busSelector" class="small fw-semibold text-muted mb-0" data-i18n="map.switchBus">Switch Bus:</label>
           <select id="busSelector" class="form-select form-select-sm bus-select-control" aria-label="Select a bus service to view route"></select>
         </div>
       </div>
@@ -72,9 +79,9 @@
       <div id="mapNoticeBanner" class="alert alert-info border-0 shadow-sm rounded-4 d-none align-items-center justify-content-between gap-3 mb-3" role="status">
         <div class="small">
           <i class="bi bi-map-fill me-2 text-primary"></i>
-          <span id="mapNoticeText">Loading map engine…</span>
+          <span id="mapNoticeText" data-i18n="map.loadingEngine">Loading map engine…</span>
         </div>
-        <a href="README.md" class="btn btn-sm btn-outline-primary rounded-pill flex-shrink-0" target="_blank" rel="noopener">Setup Guide</a>
+        <a href="README.md" class="btn btn-sm btn-outline-primary rounded-pill flex-shrink-0" target="_blank" rel="noopener" data-i18n="map.setupGuide">Setup Guide</a>
       </div>
 
       <div class="row g-3 g-lg-4">
@@ -84,12 +91,12 @@
             <!-- Source -> Destination Summary -->
             <div class="info-route-summary mb-3">
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="section-kicker">SELECTED ROUTE</span>
+                <span class="section-kicker" data-i18n="map.selectedRoute">SELECTED ROUTE</span>
                 <span class="small fw-semibold text-muted" id="panelDays">--</span>
               </div>
               <div class="d-flex align-items-center justify-content-between gap-2">
                 <div>
-                  <small class="text-muted d-block">Starting Point</small>
+                  <small class="text-muted d-block" data-i18n="map.startingPoint">Starting Point</small>
                   <strong class="text-navy fs-6" id="panelSource">--</strong>
                   <small class="d-block text-primary fw-semibold" id="panelDeparture">--</small>
                 </div>
@@ -97,7 +104,7 @@
                   <i class="bi bi-arrow-right-circle-fill text-primary fs-5"></i>
                 </div>
                 <div class="text-end">
-                  <small class="text-muted d-block">Destination</small>
+                  <small class="text-muted d-block" data-i18n="map.destination">Destination</small>
                   <strong class="text-navy fs-6" id="panelDestination">--</strong>
                   <small class="d-block text-success fw-semibold" id="panelArrival">--</small>
                 </div>
@@ -108,16 +115,16 @@
             <div class="row g-2 mb-3">
               <div class="col-6">
                 <div class="metric-tile">
-                  <small><i class="bi bi-clock me-1 text-primary"></i>Est. Journey Time</small>
+                  <small data-i18n-html="map.estJourneyTime"><i class="bi bi-clock me-1 text-primary"></i>Est. Journey Time</small>
                   <strong id="panelDuration">--</strong>
-                  <span class="metric-source" id="panelDurationSource">Schedule data</span>
+                  <span class="metric-source" id="panelDurationSource" data-i18n="map.scheduleData">Schedule data</span>
                 </div>
               </div>
               <div class="col-6">
                 <div class="metric-tile">
-                  <small><i class="bi bi-signpost-2 me-1 text-primary"></i>Route Distance</small>
+                  <small data-i18n-html="map.routeDistance"><i class="bi bi-signpost-2 me-1 text-primary"></i>Route Distance</small>
                   <strong id="panelDistance">--</strong>
-                  <span class="metric-source" id="panelDistanceSource">Corridor data</span>
+                  <span class="metric-source" id="panelDistanceSource" data-i18n="map.corridorData">Corridor data</span>
                 </div>
               </div>
             </div>
@@ -125,49 +132,49 @@
             <!-- Live Bus Tracking Status & Controls -->
           <div class="tracking-status-box mb-3">
               <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                <span class="small fw-bold text-navy"><i class="bi bi-broadcast me-1"></i>Bus Tracking</span>
+                <span class="small fw-bold text-navy" data-i18n-html="map.busTracking"><i class="bi bi-broadcast me-1"></i>Bus Tracking</span>
                 <span class="tracking-pill unavailable" id="trackingStatusBadge">
-                  <span class="status-dot"></span>Live tracking unavailable
+                  <span class="status-dot"></span><span data-i18n="map.trackingUnavailablePill">Live tracking unavailable</span>
                 </span>
               </div>
-              <p class="small text-muted mb-2" id="trackingStatusMessage">
+              <p class="small text-muted mb-2" id="trackingStatusMessage" data-i18n="map.trackingUnavailableMsg">
                 Bus GPS position is unavailable. This page shows the scheduled route and verified stop locations only.
               </p>
 
               <div class="tracking-meta-grid mb-3">
                 <div>
-                  <small class="text-muted d-block">Last GPS Update</small>
-                    <strong class="small text-navy" id="lastGpsUpdate">Unavailable</strong>
+                  <small class="text-muted d-block" data-i18n="map.lastGpsUpdate">Last GPS Update</small>
+                    <strong class="small text-navy" id="lastGpsUpdate" data-i18n="common.unavailable">Unavailable</strong>
                 </div>
                 <div>
-                  <small class="text-muted d-block">Current Coordinates</small>
-                  <strong class="small text-navy" id="currentCoordsText">Unavailable</strong>
+                  <small class="text-muted d-block" data-i18n="map.currentCoords">Current Coordinates</small>
+                  <strong class="small text-navy" id="currentCoordsText" data-i18n="common.unavailable">Unavailable</strong>
                 </div>
               </div>
 
-              <small class="d-block text-muted mt-2">Live bus tracking will appear here only after a real GPS feed is connected.</small>
+              <small class="d-block text-muted mt-2" data-i18n="map.liveTrackingNote">Live bus tracking will appear here only after a real GPS feed is connected.</small>
               <div class="border-top pt-3 mt-3">
                 <div class="d-flex align-items-center justify-content-between gap-2">
                   <div>
-                    <strong class="small text-navy d-block">Demo bus movement</strong>
-                    <small class="text-muted">Simulated along the mapped road route; not live GPS.</small>
+                    <strong class="small text-navy d-block" data-i18n="map.demoMovement">Demo bus movement</strong>
+                    <small class="text-muted" data-i18n="map.demoDesc">Simulated along the mapped road route; not live GPS.</small>
                   </div>
-                  <button class="btn btn-sm btn-primary rounded-pill" id="simulatedBusToggle" type="button" disabled>
+                  <button class="btn btn-sm btn-primary rounded-pill" id="simulatedBusToggle" type="button" disabled data-i18n-html="map.play">
                     <i class="bi bi-play-fill me-1"></i>Play
                   </button>
                 </div>
-                <small class="d-block text-muted mt-2" id="simulationStatus" aria-live="polite">Available after Google calculates the road route.</small>
+                <small class="d-block text-muted mt-2" id="simulationStatus" aria-live="polite" data-i18n="map.simWaitGoogle">Available after Google calculates the road route.</small>
               </div>
             </div>
 
             <section class="journey-progress-card mb-3" aria-labelledby="journeyProgressHeading">
               <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                <h2 class="h6 fw-bold text-navy mb-0" id="journeyProgressHeading"><i class="bi bi-signpost-split text-primary me-1"></i>Journey Progress</h2>
-                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Simulated</span>
+                <h2 class="h6 fw-bold text-navy mb-0" id="journeyProgressHeading" data-i18n-html="map.progressHeading"><i class="bi bi-signpost-split text-primary me-1"></i>Journey Progress</h2>
+                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill" data-i18n="map.simulatedBadge">Simulated</span>
               </div>
               <div class="small text-muted mb-1" id="journeyProgressRoute">-- → --</div>
               <div class="d-flex justify-content-between align-items-center gap-2">
-                <span class="small text-muted">Current stop</span>
+                <span class="small text-muted" data-i18n="map.currentStop">Current stop</span>
                 <strong class="small text-navy text-end" id="journeyCurrentStop">--</strong>
               </div>
               <div class="progress journey-progress-bar my-2" role="progressbar" aria-label="Simulated journey progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="journeyProgressBar">
@@ -177,16 +184,16 @@
                 <strong class="text-primary" id="journeyProgressPercent">0%</strong>
                 <span class="text-muted" id="journeyProgressStopCount">0 stops</span>
               </div>
-              <p class="small text-muted mt-2 mb-0" id="journeyProgressStatus">Journey not started. Press Play to begin the simulated bus journey.</p>
+              <p class="small text-muted mt-2 mb-0" id="journeyProgressStatus" data-i18n="map.progressInitial">Journey not started. Press Play to begin the simulated bus journey.</p>
               <div class="journey-progress-legend mt-2" aria-label="Stop status legend">
-                <span class="completed-text">Completed</span><span class="current-text">Current</span><span class="upcoming-text">Upcoming</span>
+                <span class="completed-text" data-i18n="map.legendCompleted">Completed</span><span class="current-text" data-i18n="map.legendCurrent">Current</span><span class="upcoming-text" data-i18n="map.legendUpcoming">Upcoming</span>
               </div>
             </section>
 
             <!-- Ordered Intermediate Stops List -->
             <div>
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <h2 class="h6 fw-bold text-navy mb-0">
+                <h2 class="h6 fw-bold text-navy mb-0" data-i18n-html="map.orderedStopsHeading">
                   <i class="bi bi-geo-alt-fill text-primary me-1"></i>Ordered Bus Stops
                 </h2>
                 <span class="badge bg-light text-secondary border rounded-pill" id="stopsCountBadge">0 stops</span>
@@ -201,10 +208,10 @@
           <section class="map-stage-card card border-0 shadow-sm rounded-4 overflow-hidden position-relative">
             <!-- Map Floating Controls -->
             <div class="map-floating-controls">
-              <button type="button" class="btn btn-white btn-sm shadow-sm rounded-pill px-3" id="fitRouteBtn" title="Fit complete route on map">
+              <button type="button" class="btn btn-white btn-sm shadow-sm rounded-pill px-3" id="fitRouteBtn" data-i18n-title="map.fitRouteTitle" data-i18n-html="map.fitRoute" title="Fit complete route on map">
                 <i class="bi bi-fullscreen me-1 text-primary"></i>Fit Route
               </button>
-              <button type="button" class="btn btn-white btn-sm shadow-sm rounded-pill px-3 d-none" id="centerBusBtn" title="Center map on bus marker">
+              <button type="button" class="btn btn-white btn-sm shadow-sm rounded-pill px-3 d-none" id="centerBusBtn" data-i18n-title="map.locateBusTitle" data-i18n-html="map.locateBus" title="Center map on bus marker">
                 <i class="bi bi-bus-front-fill me-1 text-primary"></i>Locate Bus
               </button>
             </div>
@@ -212,7 +219,7 @@
             <!-- Loading Overlay -->
             <div class="map-loading-overlay" id="mapLoadingOverlay">
               <div class="spinner-border text-primary mb-2" role="status" aria-hidden="true"></div>
-              <p class="small fw-semibold text-navy mb-0">Loading route map &amp; stop coordinates…</p>
+              <p class="small fw-semibold text-navy mb-0" data-i18n="map.loadingOverlay">Loading route map &amp; stop coordinates…</p>
             </div>
 
             <!-- Real Google Map Mount -->
@@ -229,9 +236,9 @@
               <div id="fallbackStopPopup" class="fallback-popup d-none"></div>
               <div id="mapUnavailableMessage" class="map-unavailable-message d-none" role="status"></div>
               <div class="fallback-legend">
-                <span><i class="bi bi-circle-fill text-success"></i> Start</span>
-                <span><i class="bi bi-circle-fill text-primary"></i> Stop</span>
-                <span><i class="bi bi-circle-fill text-warning"></i> End</span>
+                <span data-i18n-html="map.legendStart"><i class="bi bi-circle-fill text-success"></i> Start</span>
+                <span data-i18n-html="map.legendStop"><i class="bi bi-circle-fill text-primary"></i> Stop</span>
+                <span data-i18n-html="map.legendEnd"><i class="bi bi-circle-fill text-warning"></i> End</span>
               </div>
             </div>
           </section>
@@ -244,10 +251,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/translations.js?v=2"></script>
+  <script src="js/i18n.js?v=1"></script>
   <script src="js/config.js?v=render-1"></script>
   <script src="js/busData.js"></script>
-  <script src="js/apiService.js"></script>
-  <script src="js/googleMapsLoader.js"></script>
-  <script src="js/routeMap.js?v=esri-1"></script>
+  <script src="js/apiService.js?v=i18n-1"></script>
+  <script src="js/googleMapsLoader.js?v=i18n-1"></script>
+  <script src="js/routeMap.js?v=i18n-2"></script>
 </body>
 </html>

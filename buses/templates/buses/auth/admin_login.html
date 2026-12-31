@@ -1,16 +1,17 @@
 {% extends 'buses/auth/base.html' %}
+{% block title_i18n %}auth.adminLogin.title{% endblock %}
 {% block title %}Admin Login | SmartBus{% endblock %}
 {% block content %}
 <section class="auth-card">
-  <p class="eyebrow">SECURE ADMIN ACCESS</p><h1>Admin Login</h1>
-  <p class="muted">Use an authorized Django administrator account.</p>
-  {% for message in messages %}<div class="alert alert-danger">{{ message }}</div>{% endfor %}
+  <p class="eyebrow" data-i18n="auth.adminLogin.eyebrow">SECURE ADMIN ACCESS</p><h1 data-i18n="auth.adminLogin.heading">Admin Login</h1>
+  <p class="muted" data-i18n="auth.adminLogin.subtitle">Use an authorized Django administrator account.</p>
+  {% for message in messages %}<div class="alert alert-danger" data-i18n-dynamic>{{ message }}</div>{% endfor %}
   <form method="post">{% csrf_token %}
-    <label for="id_identity">Admin Username</label><input id="id_identity" class="form-control" name="identity" autocomplete="username" required value="{{ form.identity.value|default:'' }}">
-    {% for error in form.identity.errors %}<small class="error">{{ error }}</small>{% endfor %}
-    <label for="id_password">Password</label><input id="id_password" class="form-control" type="password" name="password" autocomplete="current-password" required>
-    <button class="btn btn-primary w-100 mt-3" type="submit">Log in</button>
+    <label for="id_identity" data-i18n="auth.adminLogin.usernameLabel">Admin Username</label><input id="id_identity" class="form-control" name="identity" autocomplete="username" required value="{{ form.identity.value|default:'' }}">
+    {% for error in form.identity.errors %}<small class="error" data-i18n-dynamic>{{ error }}</small>{% endfor %}
+    <label for="id_password" data-i18n="auth.adminLogin.passwordLabel">Password</label><input id="id_password" class="form-control" type="password" name="password" autocomplete="current-password" required>
+    <button class="btn btn-primary w-100 mt-3" type="submit" data-i18n="auth.adminLogin.submit">Log in</button>
   </form>
-  <p class="switch-link">Passenger? <a href="{% url 'smartbus-user-login' %}">User Login</a></p>
+  <p class="switch-link"><span data-i18n="auth.adminLogin.passengerPrompt">Passenger?</span> <a href="{% url 'smartbus-user-login' %}" data-i18n="auth.adminLogin.userLink">User Login</a></p>
 </section>
 {% endblock %}
