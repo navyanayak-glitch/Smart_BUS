@@ -24,7 +24,7 @@ window.SMARTBUS_TRANSLATIONS = {
 
     // Meta & Page Titles
     "meta.home.title": "SmartBus | Intelligent Bus Journey Planner",
-    "meta.home.description": "SmartBus – Intelligent private bus journey planner for Udupi and Mangaluru, Karnataka. Explore routes, intermediate stops, sample timings, and connecting bus suggestions.",
+    "meta.home.description": "SmartBus – Intelligent private bus journey planner for Udupi and Kundapur, Karnataka. Explore routes, intermediate stops, sample timings, and connecting bus suggestions.",
     "meta.map.title": "SmartBus | Scheduled Route Map",
     "meta.map.description": "SmartBus scheduled route map and bus stop locations for Udupi and Kundapura.",
     "meta.admin.title": "Administrator Sign In | SmartBus",
@@ -46,9 +46,9 @@ window.SMARTBUS_TRANSLATIONS = {
     "nav.langSwitchAria": "Language switch",
 
     // Hero Section
-    "hero.eyebrow": '<i class="bi bi-compass-fill me-2"></i>UDUPI – MANGALURU CORRIDOR',
+    "hero.eyebrow": '<i class="bi bi-compass-fill me-2"></i>UDUPI – KUNDAPUR CORRIDOR',
     "hero.title": "Your Journey,<br><span>Made Smarter.</span>",
-    "hero.subtitle": "Plan private bus journeys across Udupi, Manipal, Kaup, Surathkal, and Mangaluru. Discover intermediate stops, sample schedules, and smart connecting routes in seconds.",
+    "hero.subtitle": "Plan private bus journeys across Udupi, Manipal, Brahmavar, Kota, and Kundapur. Discover intermediate stops, sample schedules, and smart connecting routes in seconds.",
     "hero.point1": '<i class="bi bi-check-circle-fill"></i> Intermediate stop timings',
     "hero.point2": '<i class="bi bi-check-circle-fill"></i> Connecting bus suggestions',
     "hero.point3": '<i class="bi bi-check-circle-fill"></i> Stop discovery',
@@ -56,17 +56,17 @@ window.SMARTBUS_TRANSLATIONS = {
     "hero.stat.corridors": "Sample Corridors",
     "hero.stat.spanValue": '<span class="counter-value" data-target="40">40</span> km',
     "hero.stat.spanLabel": "NH-66 Span",
-    "hero.visualAria": "Illustrative Udupi to Mangaluru coastal bus route graphic",
+    "hero.visualAria": "Illustrative Udupi to Kundapur coastal bus route graphic",
     "hero.chip.top": '<i class="bi bi-geo-alt-fill text-success"></i> Udupi Stand',
-    "hero.chip.mid": '<i class="bi bi-signpost-2-fill text-primary"></i> Kaup • Surathkal',
-    "hero.chip.bottom": '<i class="bi bi-geo-alt-fill text-warning"></i> Mangaluru',
+    "hero.chip.mid": '<i class="bi bi-signpost-2-fill text-primary"></i> Brahmavar • Kota',
+    "hero.chip.bottom": '<i class="bi bi-geo-alt-fill text-warning"></i> Kundapur',
     "hero.visualTitle": "Smart Route Planner",
     "hero.visualSubtitle": "Direct & 1-Transfer Sample Guidance",
 
     // Search Panel
     "search.kicker": "WHERE WOULD YOU LIKE TO GO?",
     "search.heading": "Plan your bus journey",
-    "search.pilotLabel": '<i class="bi bi-info-circle-fill me-1"></i>Udupi – Mangaluru Pilot (Sample Data)',
+    "search.pilotLabel": '<i class="bi bi-info-circle-fill me-1"></i>Udupi – Kundapur Pilot (Sample Data)',
     "search.trialUnusedHtml": '<strong><i class="bi bi-gift-fill me-1"></i>First-time trial (1 free search):</strong> 1) Pick your stops below, 2) Search once to try SmartBus, 3) Log in or create a free account for unlimited searches &amp; full passenger access.',
     "search.trialUsedHtml": '<strong><i class="bi bi-lock-fill me-1"></i>Free trial used:</strong> Log in or create a free account to search again and get full passenger access.',
     "search.trialLogin": "Login",
@@ -84,10 +84,10 @@ window.SMARTBUS_TRANSLATIONS = {
     "search.submitBtn": "Search Buses",
     "search.searching": "Searching...",
     "search.quickTryLabel": '<i class="bi bi-lightning-charge-fill me-1"></i>Try sample search:',
-    "search.chip.udupiMlr": "Udupi → Mangaluru",
-    "search.chip.kaupSurathkal": "Kaup → Surathkal",
-    "search.chip.manipalKatapady": "Manipal → Katapady (Connecting)",
-    "search.chip.mlrUdupi": "Mangaluru → Udupi",
+    "search.chip.udupiKundapur": "Udupi → Kundapur",
+    "search.chip.brahmavarKoteshwara": "Brahmavar → Koteshwara",
+    "search.chip.manipalKota": "Manipal → Kota",
+    "search.chip.kundapurUdupi": "Kundapur → Udupi",
 
     // Autocomplete & Validation
     "autocomplete.noMatch": "No matching bus stop found.",
@@ -152,7 +152,7 @@ window.SMARTBUS_TRANSLATIONS = {
     "results.emptyAfterMin": "No upcoming buses remain for {from} to {to} on {date}. All matching scheduled departures are earlier than {minTime}. Try another journey date or departure time.",
     "results.emptyTimetable": "No buses found for {from} to {to} in the available timetable.",
     "results.emptySample": "No sample schedules matched {from} → {to}",
-    "results.emptySampleHint": "Try corridors like Udupi → Mangaluru, Kaup → Surathkal, or Manipal → Katapady in this prototype dataset.",
+    "results.emptySampleHint": "Try corridors like Udupi → Kundapur, Brahmavar → Koteshwara, or Kundapur → Udupi in this dataset.",
 
     // Toasts
     "toast.swappedTitle": "Stops Swapped",
@@ -190,7 +190,7 @@ window.SMARTBUS_TRANSLATIONS = {
     "toast.feedbackIncompleteTitle": "Feedback Incomplete",
     "toast.feedbackIncompleteBody": "Please enter your name and route suggestion.",
     "toast.feedbackRecordedTitle": "Feedback Recorded",
-    "toast.feedbackRecordedBody": "Thank you, {name}! Your suggestion has been noted for the Udupi–Mangaluru pilot.",
+    "toast.feedbackRecordedBody": "Thank you, {name}! Your suggestion has been noted for the Udupi–Kundapur pilot.",
 
     // Favourite Routes Section
     "favorites.kicker": "YOUR SAVED TRIPS",
@@ -235,15 +235,15 @@ window.SMARTBUS_TRANSLATIONS = {
     // Why SmartBus Section
     "features.kicker": "WHY SMARTBUS?",
     "features.heading": "Designed around coastal bus commuters",
-    "features.subtitle": "Focused on private bus clarity along Udupi and Mangaluru — built modularly for Django & PostgreSQL.",
+    "features.subtitle": "Focused on private bus clarity along Udupi and Kundapur — built modularly for Django & PostgreSQL.",
     "features.card1.title": "Easy journey planning",
     "features.card1.desc": "Search any boarding and alighting stop along the corridor with instant validation and stop autocomplete.",
     "features.card2.title": "Route information",
     "features.card2.desc": "Inspect every intermediate stop, landmark, and estimated offset before heading to the bus stand.",
     "features.card3.title": "Connecting bus suggestions",
-    "features.card3.desc": "Get 1-transfer journey options at hubs like Udupi or Kaup when a direct bus isn't available.",
+    "features.card3.desc": "Get 1-transfer journey options at hubs like Udupi or Brahmavar when a direct bus isn't available.",
     "features.card4.title": "Bus stop discovery",
-    "features.card4.desc": "Explore nearby boarding stands, landmarks, and passing routes across Udupi and Dakshina Kannada.",
+    "features.card4.desc": "Explore nearby boarding stands, landmarks, and passing routes across Udupi and Kundapur.",
     "features.registeredUsers": "Registered Users",
     "features.registeredUsersDesc": "Passenger accounts created on SmartBus so far — live count from the database.",
     "features.joinBtn": '<i class="bi bi-person-plus-fill me-1"></i>Join SmartBus',
@@ -326,7 +326,7 @@ window.SMARTBUS_TRANSLATIONS = {
     "gate.login": '<i class="bi bi-box-arrow-in-right me-1"></i>User Login',
     "gate.register": '<i class="bi bi-person-plus me-1"></i>Create Free Account',
 
-    "footer.desc": "Intelligent private bus journey planner focused on the Udupi – Mangaluru coastal corridor, Karnataka. Designed as a clean, modular frontend ready for Python Django & PostgreSQL.",
+    "footer.desc": "Intelligent private bus journey planner focused on the Udupi – Kundapur coastal corridor, Karnataka. Designed as a clean, modular frontend ready for Python Django & PostgreSQL.",
     "footer.navHeading": "Navigation",
     "footer.navHome": '<i class="bi bi-chevron-right"></i>Home &amp; Search',
     "footer.navPopular": '<i class="bi bi-chevron-right"></i>Popular Routes',
@@ -334,7 +334,7 @@ window.SMARTBUS_TRANSLATIONS = {
     "footer.navNearby": '<i class="bi bi-chevron-right"></i>Nearby Bus Stops',
     "footer.navAdmin": '<i class="bi bi-chevron-right"></i>Admin Login',
     "footer.feedbackHeading": "Contact & Route Feedback",
-    "footer.feedbackNote": "Suggest a missing stop or report schedule feedback for the Udupi–Mangaluru pilot.",
+    "footer.feedbackNote": "Suggest a missing stop or report schedule feedback for the Udupi–Kundapur pilot.",
     "footer.namePlaceholder": "Your name",
     "footer.emailPlaceholder": "Email (optional)",
     "footer.textPlaceholder": "Suggest a bus stop, route, or share feedback...",
@@ -549,7 +549,7 @@ window.SMARTBUS_TRANSLATIONS = {
 
     // Meta & Page Titles
     "meta.home.title": "SmartBus | ಬಸ್ ಪ್ರಯಾಣ ಯೋಜಕ",
-    "meta.home.description": "SmartBus – ಉಡುಪಿ ಮತ್ತು ಮಂಗಳೂರು ನಡುವಿನ ಖಾಸಗಿ ಬಸ್ ಪ್ರಯಾಣ ಯೋಜಕ. ಮಾರ್ಗಗಳು, ನಡುವಿನ ನಿಲ್ದಾಣಗಳು, ವೇಳಾಪಟ್ಟಿ ಮತ್ತು ಸಂಪರ್ಕ ಬಸ್ ಮಾಹಿತಿಯನ್ನು ಪಡೆಯಿರಿ.",
+    "meta.home.description": "SmartBus – ಉಡುಪಿ ಮತ್ತು ಕುಂದಾಪುರ ನಡುವಿನ ಖಾಸಗಿ ಬಸ್ ಪ್ರಯಾಣ ಯೋಜಕ. ಮಾರ್ಗಗಳು, ನಡುವಿನ ನಿಲ್ದಾಣಗಳು, ವೇಳಾಪಟ್ಟಿ ಮತ್ತು ಸಂಪರ್ಕ ಬಸ್ ಮಾಹಿತಿಯನ್ನು ಪಡೆಯಿರಿ.",
     "meta.map.title": "SmartBus | ನಿಗದಿತ ಮಾರ್ಗ ನಕ್ಷೆ",
     "meta.map.description": "ಉಡುಪಿ ಮತ್ತು ಕುಂದಾಪುರ ನಡುವಿನ SmartBus ನಿಗದಿತ ಮಾರ್ಗ ನಕ್ಷೆ ಮತ್ತು ಬಸ್ ನಿಲ್ದಾಣಗಳು.",
     "meta.admin.title": "ನಿರ್ವಾಹಕ ಲಾಗಿನ್ | SmartBus",
@@ -571,9 +571,9 @@ window.SMARTBUS_TRANSLATIONS = {
     "nav.langSwitchAria": "ಭಾಷೆ ಬದಲಿಸಿ",
 
     // Hero Section
-    "hero.eyebrow": '<i class="bi bi-compass-fill me-2"></i>ಉಡುಪಿ – ಮಂಗಳೂರು ಮಾರ್ಗ',
+    "hero.eyebrow": '<i class="bi bi-compass-fill me-2"></i>ಉಡುಪಿ – ಕುಂದಾಪುರ ಮಾರ್ಗ',
     "hero.title": "ನಿಮ್ಮ ಪ್ರಯಾಣ,<br><span>ಇನ್ನಷ್ಟು ಸುಲಭ.</span>",
-    "hero.subtitle": "ಉಡುಪಿ, ಮಣಿಪಾಲ, ಕಾಪು, ಸುರತ್ಕಲ್ ಮತ್ತು ಮಂಗಳೂರು ನಡುವಿನ ಖಾಸಗಿ ಬಸ್ ಪ್ರಯಾಣವನ್ನು ಸುಲಭವಾಗಿ ಯೋಜಿಸಿ. ನಡುವಿನ ನಿಲ್ದಾಣಗಳು, ಬಸ್ ಸಮಯ ಮತ್ತು ಸಂಪರ್ಕ ಬಸ್ ವಿವರಗಳನ್ನು ತಕ್ಷಣ ನೋಡಿ.",
+    "hero.subtitle": "ಉಡುಪಿ, ಮಣಿಪಾಲ, ಬ್ರಹ್ಮಾವರ, ಕೋಟ ಮತ್ತು ಕುಂದಾಪುರ ನಡುವಿನ ಖಾಸಗಿ ಬಸ್ ಪ್ರಯಾಣವನ್ನು ಸುಲಭವಾಗಿ ಯೋಜಿಸಿ. ನಡುವಿನ ನಿಲ್ದಾಣಗಳು, ಬಸ್ ಸಮಯ ಮತ್ತು ಸಂಪರ್ಕ ಬಸ್ ವಿವರಗಳನ್ನು ತಕ್ಷಣ ನೋಡಿ.",
     "hero.point1": '<i class="bi bi-check-circle-fill"></i> ನಡುವಿನ ನಿಲ್ದಾಣಗಳ ಸಮಯ',
     "hero.point2": '<i class="bi bi-check-circle-fill"></i> ಸಂಪರ್ಕ ಬಸ್ ಸಲಹೆಗಳು',
     "hero.point3": '<i class="bi bi-check-circle-fill"></i> ನಿಲ್ದಾಣಗಳ ಹುಡುಕಾಟ',
@@ -581,17 +581,17 @@ window.SMARTBUS_TRANSLATIONS = {
     "hero.stat.corridors": "ಮಾದರಿ ಮಾರ್ಗಗಳು",
     "hero.stat.spanValue": '<span class="counter-value" data-target="40">40</span> km',
     "hero.stat.spanLabel": "NH-66 ದೂರ",
-    "hero.visualAria": "ಉಡುಪಿಯಿಂದ ಮಂಗಳೂರು ಕರಾವಳಿ ಬಸ್ ಮಾರ್ಗದ ಚಿತ್ರ",
+    "hero.visualAria": "ಉಡುಪಿಯಿಂದ ಕುಂದಾಪುರ ಕರಾವಳಿ ಬಸ್ ಮಾರ್ಗದ ಚಿತ್ರ",
     "hero.chip.top": '<i class="bi bi-geo-alt-fill text-success"></i> ಉಡುಪಿ ನಿಲ್ದಾಣ',
-    "hero.chip.mid": '<i class="bi bi-signpost-2-fill text-primary"></i> ಕಾಪು • ಸುರತ್ಕಲ್',
-    "hero.chip.bottom": '<i class="bi bi-geo-alt-fill text-warning"></i> ಮಂಗಳೂರು',
+    "hero.chip.mid": '<i class="bi bi-signpost-2-fill text-primary"></i> ಬ್ರಹ್ಮಾವರ • ಕೋಟ',
+    "hero.chip.bottom": '<i class="bi bi-geo-alt-fill text-warning"></i> ಕುಂದಾಪುರ',
     "hero.visualTitle": "ಸ್ಮಾರ್ಟ್ ಮಾರ್ಗ ಯೋಜಕ",
     "hero.visualSubtitle": "ನೇರ ಮತ್ತು 1 ಬದಲಾವಣೆ ಬಸ್ ಮಾಹಿತಿ",
 
     // Search Panel
     "search.kicker": "ನೀವು ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?",
     "search.heading": "ನಿಮ್ಮ ಬಸ್ ಪ್ರಯಾಣವನ್ನು ಯೋಜಿಸಿ",
-    "search.pilotLabel": '<i class="bi bi-info-circle-fill me-1"></i>ಉಡುಪಿ – ಮಂಗಳೂರು ಪ್ರಾಯೋಗಿಕ ಮಾಹಿತಿ (ಮಾದರಿ)',
+    "search.pilotLabel": '<i class="bi bi-info-circle-fill me-1"></i>ಉಡುಪಿ – ಕುಂದಾಪುರ ಪ್ರಾಯೋಗಿಕ ಮಾಹಿತಿ (ಮಾದರಿ)',
     "search.trialUnusedHtml": '<strong><i class="bi bi-gift-fill me-1"></i>ಮೊದಲ ಬಾರಿಗೆ ಉಚಿತ ಹುಡುಕಾಟ (1 ಬಾರಿ):</strong> 1) ಕೆಳಗೆ ನಿಲ್ದಾಣಗಳನ್ನು ಆರಿಸಿ, 2) SmartBus ನೋಡಲು ಒಂದು ಬಾರಿ ಹುಡುಕಿ, 3) ಮಿತಿಯಿಲ್ಲದೆ ಹುಡುಕಲು ಲಾಗಿನ್ ಆಗಿ ಅಥವಾ ಉಚಿತ ಖಾತೆ ತೆರೆಯಿರಿ.',
     "search.trialUsedHtml": '<strong><i class="bi bi-lock-fill me-1"></i>ಉಚಿತ ಹುಡುಕಾಟ ಮುಗಿದಿದೆ:</strong> ಮತ್ತೆ ಹುಡುಕಲು ಮತ್ತು ಎಲ್ಲಾ ಸೌಲಭ್ಯ ಪಡೆಯಲು ಲಾಗಿನ್ ಆಗಿ ಅಥವಾ ಖಾತೆ ತೆರೆಯಿರಿ.',
     "search.trialLogin": "ಲಾಗಿನ್",
@@ -609,10 +609,10 @@ window.SMARTBUS_TRANSLATIONS = {
     "search.submitBtn": "ಬಸ್ ಹುಡುಕಿ",
     "search.searching": "ಹುಡುಕುತ್ತಿದೆ...",
     "search.quickTryLabel": '<i class="bi bi-lightning-charge-fill me-1"></i>ಮಾದರಿ ಹುಡುಕಾಟ ಪ್ರಯತ್ನಿಸಿ:',
-    "search.chip.udupiMlr": "ಉಡುಪಿ → ಮಂಗಳೂರು",
-    "search.chip.kaupSurathkal": "ಕಾಪು → ಸುರತ್ಕಲ್",
-    "search.chip.manipalKatapady": "ಮಣಿಪಾಲ → ಕಟಪಾಡಿ (ಸಂಪರ್ಕ ಬಸ್)",
-    "search.chip.mlrUdupi": "ಮಂಗಳೂರು → ಉಡುಪಿ",
+    "search.chip.udupiKundapur": "ಉಡುಪಿ → ಕುಂದಾಪುರ",
+    "search.chip.brahmavarKoteshwara": "ಬ್ರಹ್ಮಾವರ → ಕೋಟೇಶ್ವರ",
+    "search.chip.manipalKota": "ಮಣಿಪಾಲ → ಕೋಟ",
+    "search.chip.kundapurUdupi": "ಕುಂದಾಪುರ → ಉಡುಪಿ",
 
     // Autocomplete & Validation
     "autocomplete.noMatch": "ಹೊಂದುವ ಬಸ್ ನಿಲ್ದಾಣ ಸಿಗಲಿಲ್ಲ.",
@@ -677,7 +677,7 @@ window.SMARTBUS_TRANSLATIONS = {
     "results.emptyAfterMin": "{date} ರಂದು {from} ಇಂದ {to} ಗೆ ಮುಂಬರುವ ಬಸ್‌ಗಳಿಲ್ಲ. ಎಲ್ಲಾ ನಿಗದಿತ ಬಸ್‌ಗಳು {minTime} ಗಿಂತ ಮುಂಚೆಯೇ ಇವೆ. ಬೇರೆ ದಿನಾಂಕ ಅಥವಾ ಸಮಯವನ್ನು ಪ್ರಯತ್ನಿಸಿ.",
     "results.emptyTimetable": "ಲಭ್ಯವಿರುವ ವೇಳಾಪಟ್ಟಿಯಲ್ಲಿ {from} ಇಂದ {to} ಗೆ ಬಸ್‌ಗಳು ಸಿಗಲಿಲ್ಲ.",
     "results.emptySample": "{from} → {to} ಗೆ ಯಾವುದೇ ಮಾದರಿ ವೇಳಾಪಟ್ಟಿ ಸಿಗಲಿಲ್ಲ",
-    "results.emptySampleHint": "ಉಡುಪಿ → ಮಂಗಳೂರು, ಕಾಪು → ಸುರತ್ಕಲ್, ಅಥವಾ ಮಣಿಪಾಲ → ಕಟಪಾಡಿ ಮಾರ್ಗಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.",
+    "results.emptySampleHint": "ಉಡುಪಿ → ಕುಂದಾಪುರ, ಬ್ರಹ್ಮಾವರ → ಕೋಟೇಶ್ವರ, ಅಥವಾ ಕುಂದಾಪುರ → ಉಡುಪಿ ಮಾರ್ಗಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.",
 
     // Toasts
     "toast.swappedTitle": "ನಿಲ್ದಾಣಗಳು ಬದಲಾಗಿವೆ",
@@ -760,15 +760,15 @@ window.SMARTBUS_TRANSLATIONS = {
     // Why SmartBus Section
     "features.kicker": "SmartBus ಏಕೆ?",
     "features.heading": "ಕರಾವಳಿ ಬಸ್ ಪ್ರಯಾಣಿಕರಿಗಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ",
-    "features.subtitle": "ಉಡುಪಿ ಮತ್ತು ಮಂಗಳೂರು ನಡುವಿನ ಖಾಸಗಿ ಬಸ್ ಮಾಹಿತಿಗಾಗಿ ಸರಳ ಮತ್ತು ಸುಲಭ ವ್ಯವಸ್ಥೆ.",
+    "features.subtitle": "ಉಡುಪಿ ಮತ್ತು ಕುಂದಾಪುರ ನಡುವಿನ ಖಾಸಗಿ ಬಸ್ ಮಾಹಿತಿಗಾಗಿ ಸರಳ ಮತ್ತು ಸುಲಭ ವ್ಯವಸ್ಥೆ.",
     "features.card1.title": "ಸುಲಭ ಪ್ರಯಾಣ ಯೋಜನೆ",
     "features.card1.desc": "ಹತ್ತುವ ಮತ್ತು ಇಳಿಯುವ ನಿಲ್ದಾಣಗಳನ್ನು ತಕ್ಷಣ ಹುಡುಕಿ ಹಾಗೂ ಸುಲಭವಾಗಿ ಆಯ್ಕೆ ಮಾಡಿ.",
     "features.card2.title": "ಮಾರ್ಗದ ಸಂಪೂರ್ಣ ಮಾಹಿತಿ",
     "features.card2.desc": "ನಿಲ್ದಾಣಕ್ಕೆ ಹೋಗುವ ಮುನ್ನವೇ ಪ್ರತಿ ನಡುವಿನ ನಿಲ್ದಾಣ, ಗುರುತು ಮತ್ತು ಅಂದಾಜು ಸಮಯವನ್ನು ನೋಡಿ.",
     "features.card3.title": "ಸಂಪರ್ಕ ಬಸ್ ಸಲಹೆಗಳು",
-    "features.card3.desc": "ನೇರ ಬಸ್ ಇಲ್ಲದಿದ್ದಾಗ ಉಡುಪಿ ಅಥವಾ ಕಾಪು ನಂತಹ ನಿಲ್ದಾಣಗಳಲ್ಲಿ 1 ಬದಲಾವಣೆ ಬಸ್ ಆಯ್ಕೆಗಳನ್ನು ಪಡೆಯಿರಿ.",
+    "features.card3.desc": "ನೇರ ಬಸ್ ಇಲ್ಲದಿದ್ದಾಗ ಉಡುಪಿ ಅಥವಾ ಬ್ರಹ್ಮಾವರದಂತಹ ನಿಲ್ದಾಣಗಳಲ್ಲಿ 1 ಬದಲಾವಣೆ ಬಸ್ ಆಯ್ಕೆಗಳನ್ನು ಪಡೆಯಿರಿ.",
     "features.card4.title": "ಬಸ್ ನಿಲ್ದಾಣ ಪತ್ತೆ",
-    "features.card4.desc": "ಉಡುಪಿ ಮತ್ತು ದಕ್ಷಿಣ ಕನ್ನಡದ ಹತ್ತಿರದ ಬಸ್ ನಿಲ್ದಾಣಗಳು ಮತ್ತು ಹಾದುಹೋಗುವ ಬಸ್‌ಗಳನ್ನು ಹುಡುಕಿ.",
+    "features.card4.desc": "ಉಡುಪಿ ಮತ್ತು ಕುಂದಾಪುರ ಭಾಗದ ಹತ್ತಿರದ ಬಸ್ ನಿಲ್ದಾಣಗಳು ಮತ್ತು ಹಾದುಹೋಗುವ ಬಸ್‌ಗಳನ್ನು ಹುಡುಕಿ.",
     "features.registeredUsers": "ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು",
     "features.registeredUsersDesc": "ಇದುವರೆಗೆ SmartBus ನಲ್ಲಿ ನೋಂದಾಯಿಸಿದ ಪ್ರಯಾಣಿಕರ ಖಾತೆಗಳು — ನೇರ ಡೇಟಾಬೇಸ್ ಸಂಖ್ಯೆ.",
     "features.joinBtn": '<i class="bi bi-person-plus-fill me-1"></i>SmartBus ಸೇರಿ',
@@ -851,7 +851,7 @@ window.SMARTBUS_TRANSLATIONS = {
     "gate.login": '<i class="bi bi-box-arrow-in-right me-1"></i>ಬಳಕೆದಾರ ಲಾಗಿನ್',
     "gate.register": '<i class="bi bi-person-plus me-1"></i>ಉಚಿತ ಖಾತೆ ತೆರೆಯಿರಿ',
 
-    "footer.desc": "ಉಡುಪಿ – ಮಂಗಳೂರು ಕರಾವಳಿ ಮಾರ್ಗಕ್ಕಾಗಿ ರೂಪಿಸಿದ ಖಾಸಗಿ ಬಸ್ ಪ್ರಯಾಣ ಯೋಜಕ.",
+    "footer.desc": "ಉಡುಪಿ – ಕುಂದಾಪುರ ಕರಾವಳಿ ಮಾರ್ಗಕ್ಕಾಗಿ ರೂಪಿಸಿದ ಖಾಸಗಿ ಬಸ್ ಪ್ರಯಾಣ ಯೋಜಕ.",
     "footer.navHeading": "ನ್ಯಾವಿಗೇಶನ್",
     "footer.navHome": '<i class="bi bi-chevron-right"></i>ಮುಖಪುಟ ಮತ್ತು ಹುಡುಕಾಟ',
     "footer.navPopular": '<i class="bi bi-chevron-right"></i>ಜನಪ್ರಿಯ ಮಾರ್ಗಗಳು',

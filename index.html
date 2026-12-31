@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" data-i18n="meta.home.description" content="SmartBus – Intelligent private bus journey planner for Udupi and Mangaluru, Karnataka. Explore routes, intermediate stops, sample timings, and connecting bus suggestions.">
+  <meta name="description" data-i18n="meta.home.description" content="SmartBus – Intelligent private bus journey planner for Udupi and Kundapur, Karnataka. Explore routes, intermediate stops, sample timings, and connecting bus suggestions.">
   <title data-i18n="meta.home.title">SmartBus | Intelligent Bus Journey Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,11 +64,11 @@
         <div class="row align-items-center g-4 g-lg-5">
           <div class="col-lg-6 hero-copy reveal-on-load">
             <span class="eyebrow" data-i18n-html="hero.eyebrow">
-              <i class="bi bi-compass-fill me-2"></i>UDUPI – MANGALURU CORRIDOR
+              <i class="bi bi-compass-fill me-2"></i>UDUPI – KUNDAPUR CORRIDOR
             </span>
             <h1 data-i18n-html="hero.title">Your Journey,<br><span>Made Smarter.</span></h1>
             <p class="hero-subtitle" data-i18n="hero.subtitle">
-              Plan private bus journeys across Udupi, Manipal, Kaup, Surathkal, and Mangaluru. Discover intermediate stops, sample schedules, and smart connecting routes in seconds.
+              Plan private bus journeys across Udupi, Manipal, Brahmavar, Kota, and Kundapur. Discover intermediate stops, sample schedules, and smart connecting routes in seconds.
             </p>
             <div class="hero-points">
               <span data-i18n-html="hero.point1"><i class="bi bi-check-circle-fill"></i> Intermediate stop timings</span>
@@ -100,7 +100,7 @@
           </div>
 
           <div class="col-lg-6 reveal-on-load delay-1">
-            <div class="hero-visual" data-i18n-aria="hero.visualAria" aria-label="Illustrative Udupi to Mangaluru coastal bus route graphic">
+            <div class="hero-visual" data-i18n-aria="hero.visualAria" aria-label="Illustrative Udupi to Kundapur coastal bus route graphic">
               <div class="visual-grid" aria-hidden="true"></div>
               <svg class="route-svg" viewBox="0 0 460 280" fill="none" aria-hidden="true">
                 <path class="route-arc-bg" d="M72 62 C 175 45, 220 145, 255 155 C 295 166, 335 205, 392 220" stroke="rgba(23,105,170,0.18)" stroke-width="6" stroke-linecap="round"/>
@@ -115,10 +115,10 @@
                 <i class="bi bi-geo-alt-fill text-success"></i> Udupi Stand
               </div>
               <div class="route-chip chip-mid float-slower" data-i18n-html="hero.chip.mid">
-                <i class="bi bi-signpost-2-fill text-primary"></i> Kaup • Surathkal
+                <i class="bi bi-signpost-2-fill text-primary"></i> Brahmavar • Kota
               </div>
               <div class="route-chip chip-bottom float-slow" data-i18n-html="hero.chip.bottom">
-                <i class="bi bi-geo-alt-fill text-warning"></i> Mangaluru
+                <i class="bi bi-geo-alt-fill text-warning"></i> Kundapur
               </div>
 
               <div class="bus-illustration float-bus">
@@ -144,7 +144,7 @@
               <h2 data-i18n="search.heading">Plan your bus journey</h2>
             </div>
             <span class="pilot-label" data-i18n-html="search.pilotLabel">
-              <i class="bi bi-info-circle-fill me-1"></i>Udupi – Mangaluru Pilot (Sample Data)
+              <i class="bi bi-info-circle-fill me-1"></i>Udupi – Kundapur Pilot (Sample Data)
             </span>
           </div>
 
@@ -196,7 +196,7 @@
                   type="text"
                   class="form-control"
                   id="toStop"
-                  value="Mangaluru"
+                  value="Kundapur"
                   placeholder="Enter destination stop"
                   data-i18n-placeholder="search.toPlaceholder"
                   autocomplete="off"
@@ -220,11 +220,6 @@
                 <i class="bi bi-calendar3"></i>
                 <input type="date" class="form-control" id="journeyDate" required>
               </div>
-              <div id="preferredDepartureWrap" class="mt-2 d-none">
-                <label for="preferredDepartureTime" class="form-label mb-1" data-i18n="search.preferredTimeLabel">Preferred departure time (optional)</label>
-                <input type="time" class="form-control" id="preferredDepartureTime" aria-describedby="preferredDepartureHelp">
-                <small id="preferredDepartureHelp" class="form-text text-muted" data-i18n="search.preferredTimeHelp">Only buses that have not departed will be shown.</small>
-              </div>
             </div>
 
             <div class="col-lg-2 col-md-6">
@@ -235,14 +230,22 @@
                 </span>
               </button>
             </div>
+
+            <div id="preferredDepartureWrap" class="col-12 mt-2 d-none">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <label for="preferredDepartureTime" class="form-label mb-0 small" data-i18n="search.preferredTimeLabel">Preferred departure time (optional)</label>
+                <input type="time" class="form-control form-control-sm" id="preferredDepartureTime" style="max-width: 170px;" aria-describedby="preferredDepartureHelp">
+                <small id="preferredDepartureHelp" class="form-text text-muted m-0" data-i18n="search.preferredTimeHelp">Only buses that have not departed will be shown.</small>
+              </div>
+            </div>
           </form>
 
           <div class="quick-try-bar">
             <span class="quick-try-label" data-i18n-html="search.quickTryLabel"><i class="bi bi-lightning-charge-fill me-1"></i>Try sample search:</span>
-            <button type="button" class="quick-try-chip" data-from="Udupi" data-to="Mangaluru" data-i18n="search.chip.udupiMlr">Udupi → Mangaluru</button>
-            <button type="button" class="quick-try-chip" data-from="Kaup" data-to="Surathkal" data-i18n="search.chip.kaupSurathkal">Kaup → Surathkal</button>
-            <button type="button" class="quick-try-chip" data-from="Manipal" data-to="Katapady" data-i18n="search.chip.manipalKatapady">Manipal → Katapady (Connecting)</button>
-            <button type="button" class="quick-try-chip" data-from="Mangaluru" data-to="Udupi" data-i18n="search.chip.mlrUdupi">Mangaluru → Udupi</button>
+            <button type="button" class="quick-try-chip" data-from="Udupi" data-to="Kundapur" data-i18n="search.chip.udupiKundapur">Udupi → Kundapur</button>
+            <button type="button" class="quick-try-chip" data-from="Bramhavara" data-to="Koteshwara" data-i18n="search.chip.brahmavarKoteshwara">Brahmavar → Koteshwara</button>
+            <button type="button" class="quick-try-chip" data-from="Manipal" data-to="Kota" data-i18n="search.chip.manipalKota">Manipal → Kota</button>
+            <button type="button" class="quick-try-chip" data-from="Kundapur" data-to="Udupi" data-i18n="search.chip.kundapurUdupi">Kundapur → Udupi</button>
           </div>
 
           <div id="searchMessage" class="search-message" role="status" aria-live="polite"></div>
@@ -256,7 +259,7 @@
         <div class="results-banner">
           <div>
             <span class="section-kicker" data-i18n="results.kicker">JOURNEY RESULTS</span>
-            <h2 id="resultsTitle" class="mb-1">Udupi → Mangaluru</h2>
+            <h2 id="resultsTitle" class="mb-1">Udupi → Kundapur</h2>
             <p id="resultsSubtitle" class="mb-0 text-muted small"></p>
           </div>
           <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" id="clearResultsBtn" data-i18n-html="results.clear">
@@ -343,7 +346,7 @@
             <span class="section-kicker" data-i18n="features.kicker">WHY SMARTBUS?</span>
             <h2 data-i18n="features.heading">Designed around coastal bus commuters</h2>
           </div>
-          <p data-i18n="features.subtitle">Focused on private bus clarity along Udupi and Mangaluru — built modularly for Django &amp; PostgreSQL.</p>
+          <p data-i18n="features.subtitle">Focused on private bus clarity along Udupi and Kundapur — built modularly for Django &amp; PostgreSQL.</p>
         </div>
         <div class="row g-3 g-md-4">
           <div class="col-md-6 col-lg-3">
@@ -364,14 +367,14 @@
             <article class="feature-card">
               <span class="feature-icon"><i class="bi bi-arrow-left-right"></i></span>
               <h3 data-i18n="features.card3.title">Connecting bus suggestions</h3>
-              <p data-i18n="features.card3.desc">Get 1-transfer journey options at hubs like Udupi or Kaup when a direct bus isn't available.</p>
+              <p data-i18n="features.card3.desc">Get 1-transfer journey options at hubs like Udupi or Brahmavar when a direct bus isn't available.</p>
             </article>
           </div>
           <div class="col-md-6 col-lg-3">
             <article class="feature-card">
               <span class="feature-icon"><i class="bi bi-geo-alt"></i></span>
               <h3 data-i18n="features.card4.title">Bus stop discovery</h3>
-              <p data-i18n="features.card4.desc">Explore nearby boarding stands, landmarks, and passing routes across Udupi and Dakshina Kannada.</p>
+              <p data-i18n="features.card4.desc">Explore nearby boarding stands, landmarks, and passing routes across Udupi and Kundapur.</p>
             </article>
           </div>
         </div>
@@ -452,7 +455,7 @@
             <span>SmartBus</span>
           </a>
           <p class="mt-2 mb-3 footer-desc" data-i18n="footer.desc">
-            Intelligent private bus journey planner focused on the Udupi – Mangaluru coastal corridor, Karnataka. Designed as a clean, modular frontend ready for Python Django &amp; PostgreSQL.
+            Intelligent private bus journey planner focused on the Udupi – Kundapur coastal corridor, Karnataka. Designed as a clean, modular frontend ready for Python Django &amp; PostgreSQL.
           </p>
           <div class="tech-badges">
             <span>HTML5 &amp; CSS3</span>
@@ -475,7 +478,7 @@
 
         <div class="col-lg-5 col-md-12">
           <h3 class="footer-heading" data-i18n="footer.feedbackHeading">Contact &amp; Route Feedback</h3>
-          <p class="footer-feedback-note" data-i18n="footer.feedbackNote">Suggest a missing stop or report schedule feedback for the Udupi–Mangaluru pilot.</p>
+          <p class="footer-feedback-note" data-i18n="footer.feedbackNote">Suggest a missing stop or report schedule feedback for the Udupi–Kundapur pilot.</p>
           <form id="feedbackForm" class="row g-2" novalidate>
             <div class="col-sm-6">
               <input type="text" class="form-control form-control-sm footer-input" id="feedbackName" placeholder="Your name" data-i18n-placeholder="footer.namePlaceholder" required>
@@ -507,7 +510,7 @@
         <div class="modal-header border-bottom-0 pb-1">
           <div>
             <span class="section-kicker" id="routeModalKicker" data-i18n="modal.routeDefaultTitle">ROUTE DETAILS</span>
-            <h2 class="modal-title h5 fw-bold text-navy" id="routeModalTitle">Udupi → Mangaluru</h2>
+            <h2 class="modal-title h5 fw-bold text-navy" id="routeModalTitle">Udupi → Kundapur</h2>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" data-i18n-aria="common.close" aria-label="Close"></button>
         </div>
@@ -557,12 +560,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="js/translations.js?v=1"></script>
+  <script src="js/translations.js?v=3"></script>
   <script src="js/i18n.js?v=1"></script>
   <script src="js/config.js?v=render-1"></script>
   <script src="js/busData.js"></script>
   <script src="js/apiService.js?v=i18n-1"></script>
   <script src="js/googleMapsLoader.js?v=i18n-1"></script>
-  <script src="js/main.js?v=i18n-1"></script>
+  <script src="js/main.js?v=i18n-2"></script>
 </body>
 </html>

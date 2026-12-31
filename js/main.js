@@ -317,7 +317,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ---------- Route / Schedule Details Modal ----------
   const routeModalEl = document.getElementById("routeDetailsModal");
   const routeModal = new bootstrap.Modal(routeModalEl);
-  let modalRoutePair = { from: "Udupi", to: "Mangaluru" };
+  let modalRoutePair = { from: "Udupi", to: "Kundapur" };
   let activeStopInfo = null;
   let lastModalStopsConfig = null;
   let lastStopInfoDate = todayIso;
