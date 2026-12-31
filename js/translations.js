@@ -206,6 +206,10 @@ window.SMARTBUS_TRANSLATIONS = {
     "favorites.busServiceFallback": "Bus service",
     "favorites.removeAria": "Remove {from} to {to} from favourites",
 
+    // Announcements Section
+    "announcements.loading": "Loading latest announcements…",
+    "announcements.error": "Announcements could not be loaded right now.",
+
     // Quick Access Section
     "quick.kicker": "QUICK ACCESS",
     "quick.heading": "Everything you need for the trip",
@@ -730,6 +734,10 @@ window.SMARTBUS_TRANSLATIONS = {
     "favorites.arrives": "ತಲುಪುವುದು {time}",
     "favorites.busServiceFallback": "ಬಸ್ ಸೇವೆ",
     "favorites.removeAria": "{from} ಇಂದ {to} ಮಾರ್ಗವನ್ನು ನೆಚ್ಚಿನ ಪಟ್ಟಿಯಿಂದ ತೆಗೆಯಿರಿ",
+
+    // Announcements Section
+    "announcements.loading": "ಇತ್ತೀಚಿನ ಪ್ರಕಟಣೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…",
+    "announcements.error": "ಪ್ರಕಟಣೆಗಳನ್ನು ಸದ್ಯಕ್ಕೆ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
 
     // Quick Access Section
     "quick.kicker": "ತ್ವರಿತ ಪ್ರವೇಶ",
@@ -1256,6 +1264,19 @@ window.SMARTBUS_TRANSLATIONS = {
     "Route Diversion": "ಮಾರ್ಗ ಬದಲಾವಣೆ",
     "Bus Stop Closure": "ನಿಲ್ದಾಣ ಮುಚ್ಚಲಾಗಿದೆ",
     "Important Alert": "ಮುಖ್ಯ ಎಚ್ಚರಿಕೆ",
+    // Formal service announcement examples (automatic Kannada fallback even when title_kn/description_kn are omitted)
+    "Heavy Rain & Monsoons: Allow Extra Travel Time on NH-66": "ಭಾರೀ ಮಳೆ ಮತ್ತು ಮುಂಗಾರು: NH-66 ರಲ್ಲಿ ಹೆಚ್ಚುವರಿ ಪ್ರಯಾಣ ಸಮಯ ಇರಿಸಿಕೊಳ್ಳಿ",
+    "In view of heavy coastal rainfall and reduced visibility along NH-66 between Udupi and Kundapur, buses may run 10–15 minutes behind schedule. Passengers are advised to plan connecting transfers with sufficient buffer time.": "ಉಡುಪಿ ಮತ್ತು ಕುಂದಾಪುರ ನಡುವಿನ NH-66 ರಲ್ಲಿ ಭಾರೀ ಮಳೆ ಮತ್ತು ಕಡಿಮೆ ದೃಶ್ಯತೆ ಇರುವುದರಿಂದ ಬಸ್‌ಗಳು 10–15 ನಿಮಿಷ ತಡವಾಗಿ ಸಂಚರಿಸಬಹುದು. ಸಂಪರ್ಕ ಬಸ್ ಪ್ರಯಾಣಿಸುವವರು ಸಾಕಷ್ಟು ಹೆಚ್ಚುವರಿ ಸಮಯವನ್ನು ಇಟ್ಟುಕೊಳ್ಳಲು ಸೂಚಿಸಲಾಗಿದೆ.",
+    "Revised Morning Timetable Active for Udupi – Kundapur Services": "ಉಡುಪಿ – ಕುಂದಾಪುರ ಬಸ್ ಸೇವೆಗಳಿಗೆ ಪರಿಷ್ಕೃತ ಬೆಳಗಿನ ವೇಳಾಪಟ್ಟಿ ಜಾರಿ",
+    "Passengers are informed that all scheduled services operating along the Udupi – Kundapur NH-66 corridor follow the updated timetable displayed in SmartBus. Commuters are requested to arrive at their boarding stand 5 minutes prior to scheduled departure.": "ಉಡುಪಿ – ಕುಂದಾಪುರ NH-66 ಮಾರ್ಗದಲ್ಲಿ ಸಂಚರಿಸುವ ಎಲ್ಲಾ ನಿಗದಿತ ಬಸ್‌ಗಳು SmartBus ನಲ್ಲಿ ತೋರಿಸಿರುವ ಹೊಸ ವೇಳಾಪಟ್ಟಿಯಂತೆ ಚಲಿಸುತ್ತವೆ. ಪ್ರಯಾಣಿಕರು ಬಸ್ ಹೊರಡುವ 5 ನಿಮಿಷ ಮುಂಚಿತವಾಗಿ ನಿಲ್ದಾಣದಲ್ಲಿರುವಂತೆ ಕೋರಲಾಗಿದೆ.",
+    "Schedule Adjustment: Ambika Vaibhav (05:50 Departure)": "ಸಮಯ ಬದಲಾವಣೆ: ಅಂಬಿಕಾ ವೈಭವ್ (05:50 ನಿರ್ಗಮನ)",
+    "Due to morning highway traffic regulations near Santhekatte, the Ambika Vaibhav service from Udupi Taluk to Kundapur-New bus stand may experience a minor 5-minute adjustment at intermediate stops between Bramhavara and Kota.": "ಸಂತೆಕಟ್ಟೆ ಬಳಿ ಬೆಳಗಿನ ಹೆದ್ದಾರಿ ಸಂಚಾರ ನಿಯಂತ್ರಣದ ಕಾರಣ ಉಡುಪಿ ತಾಲೂಕಿನಿಂದ ಕುಂದಾಪುರ ಹೊಸ ಬಸ್ ನಿಲ್ದಾಣಕ್ಕೆ ತೆರಳುವ ಅಂಬಿಕಾ ವೈಭವ್ ಬಸ್ ಬ್ರಹ್ಮಾವರ ಮತ್ತು ಕೋಟ ನಡುವಿನ ನಿಲ್ದಾಣಗಳಲ್ಲಿ 5 ನಿಮಿಷ ವ್ಯತ್ಯಾಸವಾಗಬಹುದು.",
+    "Temporary NH-66 Service Road Diversion near Koteshwara": "ಕೋಟೇಶ್ವರ ಬಳಿ ತಾತ್ಕಾಲಿಕ NH-66 ಸರ್ವಿಸ್ ರಸ್ತೆ ಮಾರ್ಗ ಬದಲಾವಣೆ",
+    "Owing to road maintenance work on the highway stretch, Kundapur-bound and Udupi-bound private buses are operating via the Koteshwara Bypass service road until further notice. Boarding and alighting at Koteshwara Bypass remain unaffected.": "ಹೆದ್ದಾರಿ ರಸ್ತೆ ದುರಸ್ತಿ ಕಾಮಗಾರಿಯ ಕಾರಣ ಕುಂದಾಪುರ ಮತ್ತು ಉಡುಪಿ ಕಡೆಗೆ ಸಾಗುವ ಖಾಸಗಿ ಬಸ್‌ಗಳು ಮುಂದಿನ ಸೂಚನೆಯವರೆಗೆ ಕೋಟೇಶ್ವರ ಬೈಪಾಸ್ ಸರ್ವಿಸ್ ರಸ್ತೆಯ ಮೂಲಕ ಸಂಚರಿಸುತ್ತವೆ. ಕೋಟೇಶ್ವರ ಬೈಪಾಸ್‌ನಲ್ಲಿ ಬಸ್ ಹತ್ತುವ ಮತ್ತು ಇಳಿಯುವ ಸೌಲಭ್ಯ ಎಂದಿನಂತಿದೆ.",
+    "Temporary Relocation of Boarding Point at Shastri Circle": "ಶಾಸ್ತ್ರಿ ವೃತ್ತದಲ್ಲಿ ಬಸ್ ಹತ್ತುವ ಸ್ಥಳದ ತಾತ್ಕಾಲಿಕ ಬದಲಾವಣೆ",
+    "Passengers boarding at Shastri Circle are requested to board 50 meters ahead toward Kundapur-New bus stand due to ongoing drainage and pedestrian utility work. Regular boarding will resume upon completion.": "ಚರಂಡಿ ಮತ್ತು ಪಾದಚಾರಿ ಕಾಮಗಾರಿ ನಡೆಯುತ್ತಿರುವುದರಿಂದ ಶಾಸ್ತ್ರಿ ವೃತ್ತದಲ್ಲಿ ಬಸ್ ಹತ್ತುವ ಪ್ರಯಾಣಿಕರು ಕುಂದಾಪುರ ಹೊಸ ಬಸ್ ನಿಲ್ದಾಣದ ಕಡೆಗೆ 50 ಮೀಟರ್ ಮುಂದೆ ಬಸ್ ಹತ್ತಲು ಕೋರಲಾಗಿದೆ. ಕಾಮಗಾರಿ ಮುಗಿದ ನಂತರ ಹಳೆಯ ಸ್ಥಳದಲ್ಲೇ ನಿಲುಗಡೆ ಮುಂದುವರಿಯುತ್ತದೆ.",
+    "Temporary Suspension of Selected Off-Peak Service": "ಆಯ್ದ ಕಡಿಮೆ ಜನಸಂದಣಿ ಬಸ್ ಸೇವೆಯ ತಾತ್ಕಾಲಿಕ ರದ್ದತಿ",
+    "Please note that today's off-peak trip for Sri Chakra between Kundapur and Udupi stands cancelled due to scheduled vehicle maintenance. Passengers may board the next available service departing 10 minutes later.": "ವಾಹನದ ನಿರ್ವಹಣಾ ಕೆಲಸದ ಕಾರಣ ಕುಂದಾಪುರ ಮತ್ತು ಉಡುಪಿ ನಡುವಿನ ಶ್ರೀ ಚಕ್ರ ಬಸ್ಸಿನ ಇಂದಿನ ಆಫ್-ಪೀಕ್ ಸಂಚಾರವನ್ನು ರದ್ದುಪಡಿಸಲಾಗಿದೆ. ಪ್ರಯಾಣಿಕರು 10 ನಿಮಿಷದ ನಂತರ ಹೊರಡುವ ಮುಂದಿನ ಬಸ್‌ನಲ್ಲಿ ಪ್ರಯಾಣಿಸಬಹುದು.",
     // Django standard UserCreationForm help texts & errors
     "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.": "ಅಗತ್ಯವಿದೆ. 150 ಅಕ್ಷರಗಳು ಅಥವಾ ಕಡಿಮೆ. ಅಕ್ಷರಗಳು, ಅಂಕೆಗಳು ಮತ್ತು @/./+/-/_ ಮಾತ್ರ.",
     "Your password can’t be too similar to your other personal information.": "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಮಾಹಿತಿಗೆ ತುಂಬಾ ಹೋಲುವಂತಿರಬಾರದು.",

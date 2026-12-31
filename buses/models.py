@@ -219,6 +219,8 @@ class Announcement(models.Model):
 
     title = models.CharField(max_length=180)
     description = models.TextField()
+    title_kn = models.CharField(max_length=180, blank=True, default="", verbose_name="Title (Kannada)")
+    description_kn = models.TextField(blank=True, default="", verbose_name="Description (Kannada)")
     announcement_type = models.CharField(max_length=24, choices=TYPE_CHOICES, default=GENERAL_NOTICE)
     service = models.ForeignKey(
         BusService, null=True, blank=True, on_delete=models.SET_NULL, related_name="announcements"

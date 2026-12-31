@@ -13,18 +13,18 @@
     {% for announcement in announcements %}
       <article class="announcement-item {% if announcement.announcement_type == 'important_alert' or announcement.announcement_type == 'bus_cancellation' or announcement.announcement_type == 'bus_stop_closure' %}announcement-important{% endif %}">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-          <h3>{{ announcement.title }}</h3>
+          <h3 data-i18n-dynamic data-kn="{{ announcement.title_kn }}">{{ announcement.title }}</h3>
           {% if announcement.announcement_type == 'important_alert' or announcement.announcement_type == 'bus_cancellation' or announcement.announcement_type == 'bus_stop_closure' %}
             <span class="badge text-bg-danger" data-i18n="auth.userHome.importantBadge">Important alert</span>
           {% else %}
             <span class="badge text-bg-primary" data-i18n-dynamic>{{ announcement.get_announcement_type_display }}</span>
           {% endif %}
         </div>
-        <div class="announcement-description">{{ announcement.description|linebreaks }}</div>
+        <div class="announcement-description"><p class="mb-0" data-i18n-dynamic data-kn="{{ announcement.description_kn }}" style="white-space: pre-line;">{{ announcement.description }}</p></div>
         <div class="announcement-meta">
           {% if announcement.service %}<span><i class="bi bi-bus-front me-1" aria-hidden="true"></i>{{ announcement.service.service_name }} ({{ announcement.service.service_id }}) · <span data-i18n-stop="true">{{ announcement.service.route }}</span></span>{% endif %}
           {% if announcement.stop %}<span><i class="bi bi-geo-alt me-1" aria-hidden="true"></i><span data-i18n-stop="true">{{ announcement.stop.stop_name }}</span> ({{ announcement.stop.stop_id }})</span>{% endif %}
-          <time datetime="{{ announcement.published_at|date:'c' }}"><span data-i18n="auth.userHome.publishedPrefix">Published</span> {{ announcement.published_at|date:"M j, Y, g:i A" }}</time>
+          <time datetime="{{ announcement.published_at|date:'c' }}"><span data-i18n="auth.userHome.publishedPrefix">Published</span> <span data-i18n-dynamic>{{ announcement.published_at|date:"M j, Y, g:i A" }}</span></time>
         </div>
       </article>
     {% empty %}

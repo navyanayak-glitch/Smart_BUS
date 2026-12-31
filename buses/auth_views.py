@@ -7,7 +7,7 @@ from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .forms import LoginForm, RegistrationForm
 from .models import Announcement, BusService, BusStop, ServiceStopTiming
@@ -74,15 +74,23 @@ def register(request):
     return render(request, "buses/auth/register.html", {"form": form})
 
 
+def _active_announcements(limit=20):
+    now = timezone.now()
+    return list(
+        Announcement.objects.filter(
+            is_published=True,
+            published_at__lte=now,
+        )
+        .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+        .select_related("service", "stop")[:limit]
+    )
+
+
 @login_required(login_url="smartbus-user-login")
 def user_home(request):
     if request.user.is_staff:
         return redirect("smartbus-admin-dashboard")
-    now = timezone.now()
-    announcements = Announcement.objects.filter(
-        is_published=True,
-        published_at__lte=now,
-    ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now)).select_related("service", "stop")[:20]
+    announcements = _active_announcements()
     return render(request, "buses/auth/user_home.html", {
         "planner_url": settings.SMARTBUS_FRONTEND_URL,
         "announcements": announcements,
@@ -123,5 +131,38 @@ def auth_status(request):
         "isStaff": bool(is_auth and user.is_staff),
         "totalUsers": User.objects.filter(is_staff=False).count(),
     })
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
+
+
+@require_GET
+def announcements_list(request):
+    """Return active published announcements for both guest and signed-in passenger views."""
+    important_types = {
+        Announcement.IMPORTANT_ALERT,
+        Announcement.BUS_CANCELLATION,
+        Announcement.BUS_STOP_CLOSURE,
+    }
+    items = []
+    for item in _active_announcements():
+        local_pub = timezone.localtime(item.published_at)
+        items.append({
+            "id": item.pk,
+            "title": item.title,
+            "description": item.description,
+            "titleKn": item.title_kn,
+            "descriptionKn": item.description_kn,
+            "announcementType": item.announcement_type,
+            "announcementTypeDisplay": item.get_announcement_type_display(),
+            "isImportant": item.announcement_type in important_types,
+            "serviceName": item.service.service_name if item.service else "",
+            "serviceId": item.service.service_id if item.service else "",
+            "serviceRoute": item.service.route if item.service else "",
+            "stopName": item.stop.stop_name if item.stop else "",
+            "stopId": item.stop.stop_id if item.stop else "",
+            "publishedAt": item.published_at.isoformat(),
+            "publishedAtDisplay": local_pub.strftime("%b %d, %Y, %I:%M %p").replace(" 0", " "),
+        })
+    response = JsonResponse({"announcements": items})
     response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response

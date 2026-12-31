@@ -422,6 +422,7 @@ class AnnouncementTests(TestCase):
         now = timezone.now()
         active = Announcement.objects.create(
             title="Coastal Express delay", description="Departure is delayed by 15 minutes.",
+            title_kn="ಕೋಸ್ಟಲ್ ಎಕ್ಸ್‌ಪ್ರೆಸ್ ತಡವಾಗಿದೆ", description_kn="ನಿರ್ಗಮನ 15 ನಿಮಿಷ ತಡವಾಗಲಿದೆ.",
             announcement_type=Announcement.TIMING_CHANGE, service=self.service, stop=self.stop,
             published_at=now - timedelta(hours=1), expires_at=now + timedelta(hours=2),
             is_published=True, created_by=self.admin_user,
@@ -442,13 +443,22 @@ class AnnouncementTests(TestCase):
         response = self.client.get("/auth/user/home/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, active.title)
+        self.assertContains(response, active.title_kn)
         self.assertContains(response, active.description)
+        self.assertContains(response, active.description_kn)
         self.assertContains(response, self.service.service_name)
         self.assertContains(response, self.stop.stop_name)
         self.assertContains(response, "Timing Change")
         self.assertNotContains(response, "Draft hidden")
         self.assertNotContains(response, "Expired hidden")
         self.assertNotContains(response, "Scheduled hidden")
+
+        api_res = self.client.get("/api/announcements/")
+        self.assertEqual(api_res.status_code, 200)
+        items = api_res.json()["announcements"]
+        self.assertEqual([item["title"] for item in items], [active.title])
+        self.assertEqual(items[0]["titleKn"], active.title_kn)
+        self.assertEqual(items[0]["descriptionKn"], active.description_kn)
 
     def test_admin_can_create_edit_and_delete_announcement(self):
         self.client.force_login(self.admin_user)

@@ -219,6 +219,15 @@ window.SmartBusI18n = (() => {
     if (/^This password is entirely numeric\.$/i.test(raw)) {
       return "ಪಾಸ್‌ವರ್ಡ್ ಕೇವಲ ಸಂಖ್ಯೆಗಳಿಂದ ಕೂಡಿರಬಾರದು.";
     }
+    const monthNamesKn = {
+      jan: "ಜನವರಿ", feb: "ಫೆಬ್ರವರಿ", mar: "ಮಾರ್ಚ್", apr: "ಏಪ್ರಿಲ್",
+      may: "ಮೇ", jun: "ಜೂನ್", jul: "ಜುಲೈ", aug: "ಆಗಸ್ಟ್",
+      sep: "ಸೆಪ್ಟೆಂಬರ್", oct: "ಅಕ್ಟೋಬರ್", nov: "ನವೆಂಬರ್", dec: "ಡಿಸೆಂಬರ್"
+    };
+    if ((m = raw.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),\s*(\d{4}),\s*(\d{1,2}:\d{2}\s*(?:AM|PM))$/i))) {
+      const knMonth = monthNamesKn[m[1].slice(0, 3).toLowerCase()] || m[1];
+      return `${knMonth} ${m[2]}, ${m[3]}, ${m[4]}`;
+    }
     return String(text ?? "");
   }
 
@@ -336,7 +345,9 @@ window.SmartBusI18n = (() => {
       }
       if (!el.dataset.originalText) el.dataset.originalText = el.textContent.trim();
       const orig = el.dataset.originalText;
-      el.textContent = currentLang === "kn" ? translateDynamicText(orig) : orig;
+      el.textContent = currentLang === "kn"
+        ? ((el.dataset.kn || "").trim() || translateDynamicText(orig))
+        : orig;
     });
 
     syncToggleButtons();

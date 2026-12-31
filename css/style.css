@@ -2000,3 +2000,32 @@ h1, h2, h3, .navbar-brand, .footer-brand {
   .bus-select-control { width: 100%; }
 }
 
+.announcements-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.home-announcement-card {
+  background: #ffffff;
+  border: 1px solid #dbe7f3;
+  border-left: 4px solid var(--blue);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.home-announcement-card.is-important {
+  border-color: #f3c8cb;
+  border-left-color: #dc3545;
+  background: linear-gradient(120deg, #fff8f8, #ffffff);
+}
+
+.home-announcement-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.82rem;
+  color: #61758a;
+  margin-top: 8px;
+}
+

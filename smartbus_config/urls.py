@@ -86,6 +86,7 @@ urlpatterns = [
     path('api/stops/<str:stop_id>/info/', bus_views.stop_information, name='api-stop-information'),
     path('api/csrf/', bus_views.api_csrf_token, name='api-csrf-token'),
     path('api/auth/status/', auth_views.auth_status, name='api-auth-status'),
+    path('api/announcements/', auth_views.announcements_list, name='api-announcements'),
     path('api/maps/config/', bus_views.google_maps_config, name='api-google-maps-config'),
     path('api/maps/route/', bus_views.google_route, name='api-google-route'),
     path('api/maps/live/', bus_views.live_bus_status, name='api-live-bus-status'),

@@ -40,11 +40,17 @@ class AnnouncementAdmin(admin.ModelAdmin):
     autocomplete_fields = ("service", "stop")
     readonly_fields = ("created_by", "updated_by", "created_at", "updated_at")
     fieldsets = (
-        (None, {"fields": ("title", "description", "announcement_type", "service", "stop")}),
-        ("Publication", {"fields": ("is_published", "published_at", "expires_at")}),
+        (None, {"fields": ("title", "description", "announcement_type", "service", "stop", "is_published")}),
+        ("Kannada Translation (Optional)", {"fields": ("title_kn", "description_kn"), "classes": ("collapse",)}),
+        ("Publication", {"fields": ("published_at", "expires_at")}),
         ("Audit", {"fields": ("created_by", "updated_by", "created_at", "updated_at"), "classes": ("collapse",)}),
     )
     ordering = ("-published_at", "-created_at")
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        initial.setdefault("is_published", True)
+        return initial
 
     def save_model(self, request, obj, form, change):
         if not change:

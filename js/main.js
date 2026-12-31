@@ -858,12 +858,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const greetingEl = document.getElementById("navUserGreeting");
     const trialBanner = document.getElementById("trialBanner");
     const trialBannerText = document.getElementById("trialBannerText");
-    const totalUsersEl = document.getElementById("totalUsersCount");
-    const whyJoinBtn = document.getElementById("whyJoinBtn");
-
-    if (totalUsersEl && Number.isFinite(currentAuth.totalUsers)) {
-      totalUsersEl.textContent = currentAuth.totalUsers.toLocaleString("en-IN");
-    }
 
     if (currentAuth.authenticated) {
       adminBtn?.classList.add("d-none");
@@ -876,7 +870,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         greetingEl.classList.remove("d-none");
       }
       trialBanner?.classList.add("d-none");
-      whyJoinBtn?.classList.add("d-none");
     } else {
       adminBtn?.classList.remove("d-none");
       userBtn?.classList.remove("d-none");
@@ -884,7 +877,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       logoutBtn?.classList.add("d-none");
       greetingEl?.classList.add("d-none");
       trialBanner?.classList.remove("d-none");
-      whyJoinBtn?.classList.remove("d-none");
       let trialUsed = false;
       try { trialUsed = localStorage.getItem(TRIAL_STORAGE_KEY) === "true"; } catch (err) { /* ignore */ }
       if (trialUsed && trialBannerText) {
@@ -929,6 +921,74 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   loadAuthStatus();
+
+  const announcementsListEl = document.getElementById("announcementsList");
+  const announcementsBadgeEl = document.getElementById("announcementsActiveBadge");
+  let lastAnnouncements = [];
+  let announcementsLoadFailed = false;
+
+  function renderAnnouncements(items = []) {
+    if (!announcementsListEl) return;
+    if (announcementsBadgeEl) {
+      announcementsBadgeEl.setAttribute("data-i18n-param-count", String(items.length));
+      announcementsBadgeEl.textContent = t("auth.userHome.activeCount", { count: items.length });
+    }
+    if (announcementsLoadFailed) {
+      announcementsListEl.innerHTML = `<p class="small text-muted mb-0">${escapeHtml(t("announcements.error"))}</p>`;
+      return;
+    }
+    if (!items.length) {
+      announcementsListEl.innerHTML = `<div class="favorite-empty-state">${escapeHtml(t("auth.userHome.noAnnouncements"))}</div>`;
+      return;
+    }
+    announcementsListEl.innerHTML = items.map((item) => {
+      const badgeHtml = item.isImportant
+        ? `<span class="badge text-bg-danger">${escapeHtml(t("auth.userHome.importantBadge"))}</span>`
+        : `<span class="badge text-bg-primary">${escapeHtml(trDyn(item.announcementTypeDisplay || "General Notice"))}</span>`;
+      const metaParts = [];
+      if (item.serviceName) {
+        const routeText = item.serviceRoute ? ` · ${trStop(item.serviceRoute)}` : "";
+        metaParts.push(`<span><i class="bi bi-bus-front me-1" aria-hidden="true"></i>${escapeHtml(item.serviceName)} (${escapeHtml(item.serviceId)})${escapeHtml(routeText)}</span>`);
+      }
+      if (item.stopName) {
+        metaParts.push(`<span><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>${escapeHtml(trStop(item.stopName))} (${escapeHtml(item.stopId)})</span>`);
+      }
+      if (item.publishedAtDisplay) {
+        metaParts.push(`<span><i class="bi bi-clock me-1" aria-hidden="true"></i>${escapeHtml(t("auth.userHome.publishedPrefix"))} ${escapeHtml(trDyn(item.publishedAtDisplay))}</span>`);
+      }
+      const isKn = Boolean(i18n && i18n.isKannada());
+      const titleText = (isKn && item.titleKn) ? item.titleKn : trDyn(item.title);
+      const descText = (isKn && item.descriptionKn) ? item.descriptionKn : trDyn(item.description);
+      return `
+        <article class="home-announcement-card ${item.isImportant ? "is-important" : ""}">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+            <h3 class="h6 fw-bold text-navy mb-0">${escapeHtml(titleText)}</h3>
+            ${badgeHtml}
+          </div>
+          <p class="small text-secondary mb-0" style="white-space: pre-line;">${escapeHtml(descText)}</p>
+          <div class="home-announcement-meta">${metaParts.join("")}</div>
+        </article>`;
+    }).join("");
+  }
+
+  async function loadAnnouncements() {
+    if (!announcementsListEl) return;
+    try {
+      const cfg = window.SMARTBUS_CONFIG || {};
+      const base = String(cfg.API_BASE_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
+      const res = await fetch(`${base}/announcements/`, { cache: "no-store", headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      announcementsLoadFailed = false;
+      lastAnnouncements = Array.isArray(data.announcements) ? data.announcements : [];
+    } catch (err) {
+      announcementsLoadFailed = true;
+      lastAnnouncements = [];
+    }
+    renderAnnouncements(lastAnnouncements);
+  }
+
+  loadAnnouncements();
 
   searchForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1916,6 +1976,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   i18n?.onChange(() => {
     syncStopInputDisplayLanguage();
     updateTrialAndAuthUI();
+    renderAnnouncements(lastAnnouncements);
     renderPopularRoutes();
     if (favoritesLoadFailed) {
       favoriteRoutesList.innerHTML = `<p class="favorite-empty-state mb-0">${escapeHtml(t("favorites.error"))}</p>`;
