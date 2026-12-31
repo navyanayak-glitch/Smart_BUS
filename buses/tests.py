@@ -487,3 +487,39 @@ class AnnouncementTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             announcement.full_clean()
+
+
+class PassengerRegistrationPasswordTests(TestCase):
+    def test_passenger_can_register_with_easy_password_4_chars_or_more(self):
+        user_model = get_user_model()
+        for idx, (username, pwd) in enumerate([
+            ("pass-pin", "1234"),
+            ("navya", "navya"),
+            ("easy-bus", "password"),
+            ("bususer", "bus1"),
+        ]):
+            response = self.client.post("/auth/user/register/", {
+                "full_name": f"Test Passenger {idx}",
+                "username": username,
+                "email": f"{username}@example.com",
+                "password1": pwd,
+                "password2": pwd,
+            })
+            self.assertEqual(response.status_code, 302)
+            created = user_model.objects.get(username=username)
+            self.assertFalse(created.is_staff)
+            self.assertFalse(created.is_superuser)
+            self.assertTrue(created.check_password(pwd))
+            self.client.logout()
+
+    def test_passenger_password_under_4_chars_is_rejected(self):
+        response = self.client.post("/auth/user/register/", {
+            "full_name": "Short Password User",
+            "username": "shortpass",
+            "email": "shortpass@example.com",
+            "password1": "123",
+            "password2": "123",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "at least 4 characters")
+

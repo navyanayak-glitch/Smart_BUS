@@ -352,6 +352,13 @@ window.SmartBusI18n = (() => {
     try {
       localStorage.setItem(STORAGE_KEY, lang);
     } catch { /* ignore */ }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("lang")) {
+        url.searchParams.set("lang", lang);
+        window.history.replaceState(null, "", url.toString());
+      }
+    } catch { /* ignore */ }
     applyDom(document);
     listeners.forEach((cb) => {
       try { cb(currentLang); } catch (err) { console.warn("i18n listener error:", err); }

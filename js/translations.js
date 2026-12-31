@@ -1265,6 +1265,7 @@ window.SMARTBUS_TRANSLATIONS = {
     "Your password can't be a commonly used password.": "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಸಾಮಾನ್ಯವಾಗಿ ಬಳಸುವ ಸುಲಭ ಪಾಸ್‌ವರ್ಡ್ ಆಗಿರಬಾರದು.",
     "Your password can’t be entirely numeric.": "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಕೇವಲ ಸಂಖ್ಯೆಗಳಿಂದ ಕೂಡಿರಬಾರದು.",
     "Your password can't be entirely numeric.": "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಕೇವಲ ಸಂಖ್ಯೆಗಳಿಂದ ಕೂಡಿರಬಾರದು.",
+    "Use at least 4 characters (letters, numbers, or any easy password).": "ಕನಿಷ್ಠ 4 ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ (ಅಕ್ಷರಗಳು, ಅಂಕೆಗಳು ಅಥವಾ ಯಾವುದೇ ಸುಲಭ ಪಾಸ್‌ವರ್ಡ್).",
     "Enter the same password as before, for verification.": "ದೃಢೀಕರಣಕ್ಕಾಗಿ ಮೇಲಿನ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನೇ ಮತ್ತೆ ನಮೂದಿಸಿ.",
     "This field is required.": "ಈ ಮಾಹಿತಿ ಅಗತ್ಯವಿದೆ.",
     "The two password fields didn’t match.": "ಎರಡೂ ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಾಣಿಕೆಯಾಗಲಿಲ್ಲ.",

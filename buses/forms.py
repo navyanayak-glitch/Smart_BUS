@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.password_validation import MinimumLengthValidator
+from django.core.exceptions import ValidationError
 
 User = get_user_model()
 
@@ -12,6 +14,20 @@ class RegistrationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("full_name", "username", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["password1"].help_text = (
+            "Use at least 4 characters (letters, numbers, or any easy password)."
+        )
+
+    def validate_password_for_user(self, user, password_field_name="password2"):
+        password = self.cleaned_data.get(password_field_name)
+        if password:
+            try:
+                MinimumLengthValidator(min_length=4).validate(password, user)
+            except ValidationError as error:
+                self.add_error(password_field_name, error)
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip()
