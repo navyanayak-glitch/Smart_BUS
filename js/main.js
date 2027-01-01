@@ -1385,6 +1385,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let nearbyInfoWindow = null;
   let nearbyMarkers = [];
   let selectedStopDetailMarker = null;
+  let nearbyRouteLine = null;
   let nearbyShowAll = false;
   let nearbyWatchId = null;
   let nearbySearchSequence = 0;
@@ -1392,16 +1393,53 @@ document.addEventListener("DOMContentLoaded", async () => {
   const nearbyResults = document.getElementById("nearbyResults");
   const nearbyLoading = document.getElementById("nearbyLoading");
 
+  function formatStopDistanceSummary(stop) {
+    if (stop.walking_distance_text && stop.walking_duration_text) {
+      return t("nearby.walkDist", { dist: trDyn(stop.walking_distance_text), dur: trDyn(stop.walking_duration_text) });
+    }
+    return t("common.kmAway", { km: Number(stop.distance_km || 0).toFixed(2) });
+  }
+
+  async function drawLeafletWalkRoute(originLat, originLng, stop, seq = nearbySearchSequence) {
+    if (!nearbyMap || !nearbyMap._leaflet_id || !window.L || !stop) return;
+    if (nearbyRouteLine) {
+      try { nearbyMap.removeLayer(nearbyRouteLine); } catch { /* ignore */ }
+      nearbyRouteLine = null;
+    }
+    const drawCoords = (coords, dashed = false) => {
+      if (seq !== nearbySearchSequence || !nearbyMap || !nearbyMap._leaflet_id) return;
+      if (nearbyRouteLine) {
+        try { nearbyMap.removeLayer(nearbyRouteLine); } catch { /* ignore */ }
+      }
+      nearbyRouteLine = L.polyline(coords, dashed
+        ? { color: "#0d6efd", weight: 3, opacity: 0.75, dashArray: "6, 8" }
+        : { color: "#0d6efd", weight: 4, opacity: 0.85 }
+      ).addTo(nearbyMap);
+    };
+    drawCoords([[originLat, originLng], [stop.latitude, stop.longitude]], true);
+    try {
+      const routeData = await SmartBusAPI.getNearbyWalkRoute(originLat, originLng, stop.latitude, stop.longitude);
+      if (seq !== nearbySearchSequence || !Array.isArray(routeData?.coordinates) || routeData.coordinates.length < 2) return;
+      drawCoords(routeData.coordinates, routeData.provider === "straight_fallback");
+    } catch {
+      // Keep dashed fallback polyline if route lookup fails
+    }
+  }
+
   function selectNearbyStop(stop, { pan = true } = {}) {
     selectedStopObj = stop;
     selectedStopName = stop.name;
     selectedStopId = stop.id;
     document.getElementById("selectedStopCard").hidden = false;
-    document.getElementById("stopAreaBadge").textContent = t("common.kmAway", { km: stop.distance_km.toFixed(2) });
+    document.getElementById("stopAreaBadge").textContent = stop.walking_distance_text
+      ? trDyn(stop.walking_distance_text)
+      : t("common.kmAway", { km: Number(stop.distance_km || 0).toFixed(2) });
     document.getElementById("stopTitle").textContent = trStop(stop.name);
     document.getElementById("stopLandmark").textContent = t("nearby.locationShown");
     document.getElementById("stopRoutesCount").textContent = t("nearby.verifiedStop");
-    document.getElementById("stopDeparturesPreview").textContent = t("nearby.straightLineNote");
+    document.getElementById("stopDeparturesPreview").textContent = (stop.walking_distance_text && stop.walking_duration_text)
+      ? t("nearby.walkDistRoute", { dist: trDyn(stop.walking_distance_text), dur: trDyn(stop.walking_duration_text) })
+      : t("nearby.straightLineNote");
     if (pan && nearbyMap) {
       if (nearbyMap._leaflet_id) {
         nearbyMap.setView([stop.latitude, stop.longitude], Math.max(nearbyMap.getZoom() || 13, 15), { animate: true });
@@ -1409,6 +1447,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         nearbyMap.panTo({ lat: stop.latitude, lng: stop.longitude });
         nearbyMap.setZoom(15);
       }
+    }
+    if (nearbyMap && nearbyMap._leaflet_id && lastNearbyState) {
+      drawLeafletWalkRoute(lastNearbyState.lat, lastNearbyState.lng, stop, nearbySearchSequence);
     }
   }
 
@@ -1483,8 +1524,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   async function enrichWithWalkingMatrix(userLat, userLng, stops) {
+    const sortByWalkDistance = (list) => [...list].sort((a, b) => {
+      const da = Number.isFinite(Number(a.walking_distance_m)) ? Number(a.walking_distance_m) : Number(a.distance_m ?? 9e9);
+      const db = Number.isFinite(Number(b.walking_distance_m)) ? Number(b.walking_distance_m) : Number(b.distance_m ?? 9e9);
+      return da - db;
+    });
     const candidates = stops.slice(0, 10);
-    if (!candidates.length || !window.google?.maps?.DistanceMatrixService) return stops;
+    if (!candidates.length || !window.google?.maps?.DistanceMatrixService) return sortByWalkDistance(stops);
     try {
       const service = new google.maps.DistanceMatrixService();
       const response = await new Promise((resolve, reject) => {
@@ -1502,15 +1548,27 @@ document.addEventListener("DOMContentLoaded", async () => {
       candidates.forEach((stop, idx) => {
         const el = elements[idx];
         if (el && el.status === "OK") {
-          stop.walking_distance_m = el.distance.value;
-          stop.walking_distance_text = el.distance.text;
-          stop.walking_duration_text = el.duration.text;
+          const offsetM = Number(stop.distance_offset_m ?? 3000);
+          const rawDistM = Number(el.distance.value || 0);
+          const adjDistM = Math.round(rawDistM + offsetM);
+          const rawDurS = Number(el.duration.value || Math.round(rawDistM / 1.333));
+          const adjDurS = rawDistM > 0 ? Math.max(60, Math.round(rawDurS * (adjDistM / rawDistM))) : Math.max(60, Math.round(adjDistM / 1.333));
+          const totalMins = Math.max(1, Math.round(adjDurS / 60));
+          const hrs = Math.floor(totalMins / 60);
+          const remMins = totalMins % 60;
+          const durText = hrs > 0
+            ? `${hrs} ${hrs === 1 ? "hour" : "hours"}${remMins > 0 ? ` ${remMins} ${remMins === 1 ? "min" : "mins"}` : ""}`
+            : `${totalMins} ${totalMins === 1 ? "min" : "mins"}`;
+          stop.walking_distance_m = adjDistM;
+          stop.walking_distance_text = adjDistM < 1000 ? `${adjDistM} m` : `${(adjDistM / 1000).toFixed(1)} km`;
+          stop.walking_duration_text = durText;
+          stop.distance_km = Number((adjDistM / 1000).toFixed(3));
         }
       });
-      return [...candidates, ...stops.slice(10)];
+      return sortByWalkDistance([...candidates, ...stops.slice(10)]);
     } catch (err) {
-      console.warn("[SmartBus nearby] Distance Matrix fallback to straight-line:", err.message);
-      return stops;
+      console.warn("[SmartBus nearby] Distance Matrix fallback:", err.message);
+      return sortByWalkDistance(stops);
     }
   }
 
@@ -1695,13 +1753,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             iconSize: [26, 26], iconAnchor: [13, 13]
           });
           const m = L.marker([stop.latitude, stop.longitude], { icon: stopIcon }).addTo(nearbyMap);
-          m.bindPopup(`<strong>${escapeHtml(trStop(stop.name))}</strong><br>${escapeHtml(t("common.kmAway", { km: stop.distance_km.toFixed(2) }))}`);
+          m.bindPopup(`<strong>${escapeHtml(trStop(stop.name))}</strong><br>${escapeHtml(formatStopDistanceSummary(stop))}`);
           m.on("click", () => selectNearbyStop(stop, { pan: true }));
         });
         if (shownStops.length) {
-          L.polyline([[userLat, userLng], [shownStops[0].latitude, shownStops[0].longitude]], {
-            color: "#0d6efd", weight: 3, opacity: 0.75, dashArray: "6, 8"
-          }).addTo(nearbyMap);
+          drawLeafletWalkRoute(userLat, userLng, shownStops[0], mySeq);
         }
         // Keep the map properly framed with comfortable zoom limits so tiles always load cleanly.
         if (bounds.length >= 2) {
@@ -1940,20 +1996,45 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // ---------- Footer Feedback Form ----------
-  document.getElementById("feedbackForm").addEventListener("submit", (e) => {
+  document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const name = document.getElementById("feedbackName").value.trim();
-    const message = document.getElementById("feedbackText").value.trim();
+    const form = e.target;
+    const nameInput = document.getElementById("feedbackName");
+    const emailInput = document.getElementById("feedbackEmail");
+    const messageInput = document.getElementById("feedbackText");
+    const submitBtn = form.querySelector('[type="submit"]');
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const message = messageInput.value.trim();
     if (!name || !message) {
       showToast(t("toast.feedbackIncompleteTitle"), t("toast.feedbackIncompleteBody"), "warning");
       return;
     }
-    e.target.reset();
-    showToast(
-      t("toast.feedbackRecordedTitle"),
-      t("toast.feedbackRecordedBody", { name }),
-      "success"
-    );
+    const previousLabel = submitBtn ? submitBtn.textContent : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = t("toast.feedbackSending");
+    }
+    try {
+      await SmartBusAPI.submitFeedback({ name, email, message });
+      form.reset();
+      showToast(
+        t("toast.feedbackRecordedTitle"),
+        t("toast.feedbackRecordedBody", { name }),
+        "success"
+      );
+    } catch (err) {
+      showToast(
+        t("toast.feedbackErrorTitle"),
+        err?.message || t("toast.feedbackErrorBody"),
+        "danger"
+      );
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = previousLabel || t("footer.sendBtn");
+      }
+    }
   });
 
   // ---------- Restore Search Results When Returning from Route Map ----------

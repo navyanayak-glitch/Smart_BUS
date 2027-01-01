@@ -12,7 +12,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <!-- Sticky Top Navigation -->
@@ -155,9 +155,9 @@
                 <strong><i class="bi bi-gift-fill me-1"></i>First-time trial (1 free search):</strong>
                 1) Pick your stops below, 2) Search once to try SmartBus, 3) Log in or create a free account for unlimited searches &amp; full passenger access.
               </div>
-              <div class="d-flex gap-2 flex-shrink-0">
-                <a href="http://127.0.0.1:8000/auth/user/login/" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-3" id="trialLoginLink" data-i18n="search.trialLogin">Login</a>
-                <a href="http://127.0.0.1:8000/auth/user/register/" class="btn btn-sm btn-primary rounded-pill py-0 px-3" id="trialRegisterLink" data-i18n="search.trialRegister">Create Account</a>
+              <div class="d-flex flex-wrap gap-2 flex-shrink-0 trial-actions">
+                <a href="http://127.0.0.1:8000/auth/user/login/" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="trialLoginLink" data-i18n="search.trialLogin">Login</a>
+                <a href="http://127.0.0.1:8000/auth/user/register/" class="btn btn-sm btn-primary rounded-pill px-3" id="trialRegisterLink" data-i18n="search.trialRegister">Create Account</a>
               </div>
             </div>
           </div>
@@ -210,7 +210,7 @@
             </div>
 
             <div class="col-lg-3 col-md-6">
-              <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                 <label for="journeyDate" class="form-label mb-0" data-i18n="search.dateLabel">Journey Date</label>
                 <div class="date-quick-pills">
                   <button type="button" class="date-pill active" id="dateTodayBtn" data-i18n="search.today">Today</button>
@@ -312,7 +312,7 @@
           <p data-i18n="quick.subtitle">Jump directly to search, sample departures, intermediate route stops, or nearby bus stands.</p>
         </div>
         <div class="row g-3 g-md-4">
-          <div class="col-6 col-lg-3">
+          <div class="col-6 col-lg-4">
             <a class="quick-card" href="#plan" data-quick-action="focus-search">
               <span class="quick-icon blue"><i class="bi bi-search"></i></span>
               <strong data-i18n="quick.findTitle">Find Buses</strong>
@@ -320,7 +320,7 @@
               <i class="bi bi-arrow-up-right card-arrow"></i>
             </a>
           </div>
-          <div class="col-6 col-lg-3">
+          <div class="col-6 col-lg-4">
             <a class="quick-card" href="#nearby">
               <span class="quick-icon green"><i class="bi bi-geo-alt"></i></span>
               <strong data-i18n="quick.nearbyTitle">Nearby Bus Stops</strong>
@@ -328,7 +328,7 @@
               <i class="bi bi-arrow-up-right card-arrow"></i>
             </a>
           </div>
-          <div class="col-6 col-lg-3">
+          <div class="col-12 col-lg-4">
             <a class="quick-card" href="#popular-routes">
               <span class="quick-icon orange"><i class="bi bi-signpost-split"></i></span>
               <strong data-i18n="quick.routeTitle">Plan a Route</strong>
@@ -365,28 +365,28 @@
           <p data-i18n="features.subtitle">Focused on private bus clarity along Udupi and Kundapur — built modularly for Django &amp; PostgreSQL.</p>
         </div>
         <div class="row g-3 g-md-4">
-          <div class="col-md-6 col-lg-3">
+          <div class="col-sm-6 col-lg-3">
             <article class="feature-card">
               <span class="feature-icon"><i class="bi bi-compass"></i></span>
               <h3 data-i18n="features.card1.title">Easy journey planning</h3>
               <p data-i18n="features.card1.desc">Search any boarding and alighting stop along the corridor with instant validation and stop autocomplete.</p>
             </article>
           </div>
-          <div class="col-md-6 col-lg-3">
+          <div class="col-sm-6 col-lg-3">
             <article class="feature-card">
               <span class="feature-icon"><i class="bi bi-signpost-2"></i></span>
               <h3 data-i18n="features.card2.title">Route information</h3>
               <p data-i18n="features.card2.desc">Inspect every intermediate stop, landmark, and estimated offset before heading to the bus stand.</p>
             </article>
           </div>
-          <div class="col-md-6 col-lg-3">
+          <div class="col-sm-6 col-lg-3">
             <article class="feature-card">
               <span class="feature-icon"><i class="bi bi-arrow-left-right"></i></span>
               <h3 data-i18n="features.card3.title">Connecting bus suggestions</h3>
               <p data-i18n="features.card3.desc">Get 1-transfer journey options at hubs like Udupi or Brahmavar when a direct bus isn't available.</p>
             </article>
           </div>
-          <div class="col-md-6 col-lg-3">
+          <div class="col-sm-6 col-lg-3">
             <article class="feature-card">
               <span class="feature-icon"><i class="bi bi-geo-alt"></i></span>
               <h3 data-i18n="features.card4.title">Bus stop discovery</h3>
@@ -457,15 +457,9 @@
             <span class="footer-brand-icon"><i class="bi bi-bus-front-fill"></i></span>
             <span>SmartBus</span>
           </a>
-          <p class="mt-2 mb-3 footer-desc" data-i18n="footer.desc">
+          <p class="mt-2 mb-0 footer-desc" data-i18n="footer.desc">
             Intelligent private bus journey planner focused on the Udupi – Kundapur coastal corridor, Karnataka. Designed as a clean, modular frontend ready for Python Django &amp; PostgreSQL.
           </p>
-          <div class="tech-badges">
-            <span>HTML5 &amp; CSS3</span>
-            <span>Bootstrap 5</span>
-            <span>Modular JS</span>
-            <span>Django-Ready API</span>
-          </div>
         </div>
 
         <div class="col-lg-3 col-md-6">
@@ -480,22 +474,24 @@
         </div>
 
         <div class="col-lg-5 col-md-12">
-          <h3 class="footer-heading" data-i18n="footer.feedbackHeading">Contact &amp; Route Feedback</h3>
-          <p class="footer-feedback-note" data-i18n="footer.feedbackNote">Suggest a missing stop or report schedule feedback for the Udupi–Kundapur pilot.</p>
-          <form id="feedbackForm" class="row g-2" novalidate>
-            <div class="col-sm-6">
-              <input type="text" class="form-control form-control-sm footer-input" id="feedbackName" placeholder="Your name" data-i18n-placeholder="footer.namePlaceholder" required>
-            </div>
-            <div class="col-sm-6">
-              <input type="email" class="form-control form-control-sm footer-input" id="feedbackEmail" placeholder="Email (optional)" data-i18n-placeholder="footer.emailPlaceholder">
-            </div>
-            <div class="col-12">
-              <div class="input-group input-group-sm">
-                <input type="text" class="form-control footer-input" id="feedbackText" placeholder="Suggest a bus stop, route, or share feedback..." data-i18n-placeholder="footer.textPlaceholder" required>
-                <button class="btn btn-primary px-3" type="submit" data-i18n="footer.sendBtn">Send</button>
+          <div class="footer-feedback-box">
+            <h3 class="footer-heading" data-i18n="footer.feedbackHeading">Contact &amp; Route Feedback</h3>
+            <p class="footer-feedback-note" data-i18n="footer.feedbackNote">Suggest a missing stop or report schedule feedback for the Udupi–Kundapur pilot.</p>
+            <form id="feedbackForm" class="row g-2" novalidate>
+              <div class="col-sm-6">
+                <input type="text" class="form-control footer-input" id="feedbackName" placeholder="Your name" data-i18n-placeholder="footer.namePlaceholder" required>
               </div>
-            </div>
-          </form>
+              <div class="col-sm-6">
+                <input type="email" class="form-control footer-input" id="feedbackEmail" placeholder="Email (optional)" data-i18n-placeholder="footer.emailPlaceholder">
+              </div>
+              <div class="col-12">
+                <div class="input-group footer-input-group">
+                  <input type="text" class="form-control footer-input" id="feedbackText" placeholder="Suggest a bus stop, route, or share feedback..." data-i18n-placeholder="footer.textPlaceholder" required>
+                  <button class="btn btn-primary px-3" type="submit" data-i18n="footer.sendBtn">Send</button>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
 
@@ -563,12 +559,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="js/translations.js?v=6"></script>
+  <script src="js/translations.js?v=7"></script>
   <script src="js/i18n.js?v=3"></script>
   <script src="js/config.js?v=render-1"></script>
   <script src="js/busData.js"></script>
-  <script src="js/apiService.js?v=i18n-1"></script>
+  <script src="js/apiService.js?v=2"></script>
   <script src="js/googleMapsLoader.js?v=i18n-1"></script>
-  <script src="js/main.js?v=i18n-4"></script>
+  <script src="js/main.js?v=i18n-5"></script>
 </body>
 </html>

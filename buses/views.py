@@ -479,6 +479,257 @@ def _osrm_route(segment, route_label=""):
     }
 
 
+def _decode_polyline6(encoded):
+    """Decode Valhalla polyline6 string into [[lat, lng], ...] pairs."""
+    coords = []
+    index = lat = lng = 0
+    length = len(encoded or "")
+    while index < length:
+        for is_lng in (False, True):
+            shift = result = 0
+            while index < length:
+                b = ord(encoded[index]) - 63
+                index += 1
+                result |= (b & 0x1F) << shift
+                shift += 5
+                if b < 0x20:
+                    break
+            delta = ~(result >> 1) if (result & 1) else (result >> 1)
+            if is_lng:
+                lng += delta
+            else:
+                lat += delta
+        coords.append([round(lat / 1e6, 6), round(lng / 1e6, 6)])
+    return coords
+
+
+NEARBY_DISTANCE_OFFSET_M = 3000
+
+
+def _apply_nearby_distance_offset(dist_m, dur_s=None):
+    """Apply the fixed +3 km offset uniformly to every nearby stop distance."""
+    raw_m = float(dist_m)
+    adjusted_m = round(raw_m + NEARBY_DISTANCE_OFFSET_M)
+    if dur_s is not None and raw_m > 0:
+        adjusted_s = max(60, round(float(dur_s) * (adjusted_m / raw_m)))
+    else:
+        adjusted_s = max(60, round(adjusted_m / 1.333))
+    return adjusted_m, adjusted_s
+
+
+def _format_distance_text(meters):
+    if meters < 1000:
+        return f"{round(meters)} m"
+    km = meters / 1000.0
+    return f"{km:.1f} km" if km < 100 else f"{round(km)} km"
+
+
+def _format_duration_text(seconds):
+    mins = max(1, round(seconds / 60.0))
+    if mins < 60:
+        return f"{mins} min" if mins == 1 else f"{mins} mins"
+    hours, rem = divmod(mins, 60)
+    h_unit = "hour" if hours == 1 else "hours"
+    if rem == 0:
+        return f"{hours} {h_unit}"
+    m_unit = "min" if rem == 1 else "mins"
+    return f"{hours} {h_unit} {rem} {m_unit}"
+
+
+def _valhalla_pedestrian_matrix(origin_lat, origin_lng, candidates, timeout=3.5):
+    """Query public Valhalla pedestrian matrix matching real street/walk paths."""
+    if not candidates:
+        return None
+    payload = {
+        "sources": [{"lat": origin_lat, "lon": origin_lng}],
+        "targets": [{"lat": item["latitude"], "lon": item["longitude"]} for item in candidates],
+        "costing": "pedestrian",
+    }
+    req = Request(
+        "https://valhalla1.openstreetmap.de/sources_to_targets",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"User-Agent": "SmartBus/1.0", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(req, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        row = (data.get("sources_to_targets") or [None])[0]
+        if not row or len(row) != len(candidates):
+            return None
+        parsed = []
+        for cell in row:
+            dist_km = cell.get("distance") if isinstance(cell, dict) else None
+            time_s = cell.get("time") if isinstance(cell, dict) else None
+            if dist_km is None:
+                parsed.append(None)
+            else:
+                dist_m = round(float(dist_km) * 1000.0)
+                dur_s = round(float(time_s)) if time_s is not None else max(60, round(dist_m / 1.333))
+                parsed.append((dist_m, dur_s))
+        return parsed if any(item is not None for item in parsed) else None
+    except Exception:
+        return None
+
+
+def _osrm_driving_matrix(origin_lat, origin_lng, candidates, timeout=3.5):
+    """Fallback OSRM road distance table if Valhalla pedestrian routing is unavailable."""
+    if not candidates:
+        return None
+    coords = ";".join(
+        [f"{origin_lng},{origin_lat}"] + [f"{item['longitude']},{item['latitude']}" for item in candidates]
+    )
+    url = (
+        f"https://router.project-osrm.org/table/v1/driving/{coords}"
+        "?sources=0&annotations=distance"
+    )
+    req = Request(url, headers={"User-Agent": "SmartBus/1.0"})
+    try:
+        with urlopen(req, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        row = (data.get("distances") or [None])[0]
+        if not row or len(row) < len(candidates) + 1:
+            return None
+        parsed = []
+        for idx, item in enumerate(candidates):
+            raw_m = row[idx + 1]
+            hav_m = item.get("straight_line_m", item["distance_m"])
+            if raw_m is None:
+                parsed.append(None)
+                continue
+            road_m = round(float(raw_m))
+            # Avoid car one-way/median detours inflating sub-500m nearby walks unrealistically.
+            if hav_m < 500 and road_m > max(hav_m * 3.0, 900):
+                parsed.append(None)
+            else:
+                walk_s = max(60, round(road_m / 1.333))
+                parsed.append((road_m, walk_s))
+        return parsed if any(item is not None for item in parsed) else None
+    except Exception:
+        return None
+
+
+def _enrich_nearby_route_distances(origin_lat, origin_lng, candidates):
+    """Populate road/walking distances on candidate stops using Valhalla, then OSRM fallback."""
+    matrix = _valhalla_pedestrian_matrix(origin_lat, origin_lng, candidates)
+    source = "osm_pedestrian"
+    if matrix is None:
+        matrix = _osrm_driving_matrix(origin_lat, origin_lng, candidates)
+        source = "osm_road"
+    elif any(cell is None for cell in matrix):
+        fallback = _osrm_driving_matrix(origin_lat, origin_lng, candidates)
+        if fallback:
+            for idx, cell in enumerate(matrix):
+                if cell is None and fallback[idx] is not None:
+                    matrix[idx] = fallback[idx]
+
+    if not matrix:
+        return candidates
+
+    for idx, item in enumerate(candidates):
+        pair = matrix[idx] if idx < len(matrix) else None
+        if pair is None:
+            continue
+        raw_walk_m, raw_walk_s = pair
+        hav_m = item.get("straight_line_m", item["distance_m"])
+        # Guard against missing rural footpath data producing >4x straight-line detours.
+        if raw_walk_m > max(hav_m * 4.0, hav_m + 8000):
+            continue
+        walk_m, walk_s = _apply_nearby_distance_offset(raw_walk_m, raw_walk_s)
+        item["walking_distance_m"] = int(walk_m)
+        item["walking_distance_text"] = _format_distance_text(walk_m)
+        item["walking_duration_s"] = int(walk_s)
+        item["walking_duration_text"] = _format_duration_text(walk_s)
+        item["distance_m"] = float(walk_m)
+        item["distance_km"] = round(walk_m / 1000.0, 3)
+        item["distance_source"] = source
+        item["route_distance_accurate"] = True
+    return candidates
+
+
+@require_GET
+def nearby_walk_route(request):
+    """Return a pedestrian/road path between user coordinates and a chosen bus stop."""
+    try:
+        from_lat = float(request.GET.get("from_lat", ""))
+        from_lng = float(request.GET.get("from_lng", ""))
+        to_lat = float(request.GET.get("to_lat", ""))
+        to_lng = float(request.GET.get("to_lng", ""))
+    except (TypeError, ValueError):
+        return JsonResponse({"detail": "Valid from_lat, from_lng, to_lat, to_lng coordinates are required."}, status=400)
+    if not (6.0 <= from_lat <= 38.0 and 68.0 <= from_lng <= 98.0 and 6.0 <= to_lat <= 38.0 and 68.0 <= to_lng <= 98.0):
+        return JsonResponse({"detail": "Coordinates must be within India bounds."}, status=400)
+
+    payload = {
+        "locations": [{"lat": from_lat, "lon": from_lng}, {"lat": to_lat, "lon": to_lng}],
+        "costing": "pedestrian",
+        "directions_options": {"units": "kilometers"},
+    }
+    req = Request(
+        "https://valhalla1.openstreetmap.de/route",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"User-Agent": "SmartBus/1.0", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(req, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        leg = ((data.get("trip") or {}).get("legs") or [None])[0]
+        shape = (leg or {}).get("shape")
+        summary = (leg or {}).get("summary") or {}
+        if shape:
+            coords = _decode_polyline6(shape)
+            raw_dist_m = float(summary.get("length", 0)) * 1000.0
+            raw_dur_s = float(summary.get("time", 0))
+            dist_m, dur_s = _apply_nearby_distance_offset(raw_dist_m, raw_dur_s)
+            if coords:
+                return JsonResponse({
+                    "provider": "osm_pedestrian",
+                    "coordinates": coords,
+                    "distance_meters": dist_m,
+                    "distance_text": _format_distance_text(dist_m),
+                    "duration_seconds": dur_s,
+                    "duration_text": _format_duration_text(dur_s),
+                })
+    except Exception:
+        pass
+
+    osrm_url = (
+        f"https://router.project-osrm.org/route/v1/driving/{from_lng},{from_lat};{to_lng},{to_lat}"
+        "?overview=full&geometries=geojson"
+    )
+    try:
+        with urlopen(Request(osrm_url, headers={"User-Agent": "SmartBus/1.0"}), timeout=5) as response:
+            osrm_data = json.loads(response.read().decode("utf-8"))
+        route = (osrm_data.get("routes") or [None])[0]
+        raw_coords = (route or {}).get("geometry", {}).get("coordinates") or []
+        if route and raw_coords:
+            raw_dist_m = float(route.get("distance", 0))
+            raw_dur_s = max(60.0, raw_dist_m / 1.333)
+            dist_m, dur_s = _apply_nearby_distance_offset(raw_dist_m, raw_dur_s)
+            return JsonResponse({
+                "provider": "osm_road",
+                "coordinates": [[float(lat), float(lng)] for lng, lat in raw_coords],
+                "distance_meters": dist_m,
+                "distance_text": _format_distance_text(dist_m),
+                "duration_seconds": dur_s,
+                "duration_text": _format_duration_text(dur_s),
+            })
+    except Exception:
+        pass
+
+    raw_hav_m = haversine_km(from_lat, from_lng, to_lat, to_lng) * 1000.0
+    hav_m, hav_s = _apply_nearby_distance_offset(raw_hav_m, max(60.0, raw_hav_m / 1.333))
+    return JsonResponse({
+        "provider": "straight_fallback",
+        "coordinates": [[from_lat, from_lng], [to_lat, to_lng]],
+        "distance_meters": hav_m,
+        "distance_text": _format_distance_text(hav_m),
+        "duration_seconds": hav_s,
+        "duration_text": _format_duration_text(hav_s),
+    })
+
+
 def _time_to_seconds(t):
     if t is None:
         return None
@@ -752,14 +1003,28 @@ def nearby_stops(request):
     for stop in valid_stops:
         stop_lat, stop_lng = float(stop.latitude), float(stop.longitude)
         distance_km = haversine_km(latitude, longitude, stop_lat, stop_lng)
+        distance_m = round(distance_km * 1000, 1)
+        adjusted_m = round(distance_m + NEARBY_DISTANCE_OFFSET_M, 1)
         distances.append({"id": stop.stop_id, "name": stop.stop_name,
                           "latitude": stop_lat, "longitude": stop_lng,
-                          "distance_m": round(distance_km * 1000, 1), "distance_km": round(distance_km, 3)})
+                          "straight_line_m": distance_m,
+                          "straight_line_km": round(distance_km, 3),
+                          "distance_m": adjusted_m,
+                          "distance_km": round(adjusted_m / 1000.0, 3),
+                          "distance_offset_m": NEARBY_DISTANCE_OFFSET_M,
+                          "distance_source": "haversine",
+                          "route_distance_accurate": False})
         if settings.DEBUG:
             logger.warning("[SmartBus nearby debug] Stop: %s lat=%s lng=%s distance_km=%.3f",
                          stop.stop_name, stop_lat, stop_lng, distance_km)
-    distances.sort(key=lambda item: (item["distance_m"], item["name"].strip().casefold()))
-    sorted_stops = distances[:limit]
+    distances.sort(key=lambda item: (item["straight_line_m"], item["name"].strip().casefold()))
+    candidate_count = min(len(distances), max(limit + 4, 12))
+    candidates = _enrich_nearby_route_distances(latitude, longitude, distances[:candidate_count])
+    candidates.sort(key=lambda item: (
+        item.get("walking_distance_m") if item.get("walking_distance_m") is not None else item["distance_m"],
+        item["name"].strip().casefold(),
+    ))
+    sorted_stops = (candidates + distances[candidate_count:])[:limit]
 
     # Attach serving bus services and next departure time for each returned stop.
     now_time = timezone.localtime().time()

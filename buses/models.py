@@ -255,3 +255,38 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Feedback(models.Model):
+    STATUS_NEW = "new"
+    STATUS_REVIEWED = "reviewed"
+    STATUS_RESOLVED = "resolved"
+    STATUS_CHOICES = [
+        (STATUS_NEW, "New"),
+        (STATUS_REVIEWED, "Reviewed"),
+        (STATUS_RESOLVED, "Resolved"),
+    ]
+
+    name = models.CharField(max_length=120)
+    email = models.EmailField(blank=True, default="")
+    message = models.TextField()
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="feedback_entries",
+    )
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_NEW)
+    admin_notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "smartbus_feedback"
+        ordering = ["-created_at", "-id"]
+        verbose_name = "Passenger Feedback"
+        verbose_name_plural = "Passenger Feedback"
+
+    def __str__(self):
+        return f"{self.name}: {self.message[:50]}"

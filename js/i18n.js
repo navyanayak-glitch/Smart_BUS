@@ -174,8 +174,20 @@ window.SmartBusI18n = (() => {
     if ((m = raw.match(/^(\d+)\s*hr$/i))) {
       return `${m[1]} ಗಂಟೆ`;
     }
-    if ((m = raw.match(/^(\d+)\s*min$/i))) {
+    if ((m = raw.match(/^(\d+)\s*hours?\s+(\d+)\s*mins?$/i))) {
+      return `${m[1]} ಗಂಟೆ ${m[2]} ನಿಮಿಷ`;
+    }
+    if ((m = raw.match(/^(\d+)\s*hours?$/i))) {
+      return `${m[1]} ಗಂಟೆ`;
+    }
+    if ((m = raw.match(/^(\d+)\s*mins?$/i))) {
       return `${m[1]} ನಿಮಿಷ`;
+    }
+    if ((m = raw.match(/^(\d+(?:\.\d+)?)\s*km$/i))) {
+      return `${m[1]} ಕಿ.ಮೀ`;
+    }
+    if ((m = raw.match(/^(\d+(?:\.\d+)?)\s*m$/i))) {
+      return `${m[1]} ಮೀ`;
     }
     if ((m = raw.match(/^\+(\d+)\s*min$/i))) {
       return `+${m[1]} ನಿಮಿಷ`;

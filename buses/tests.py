@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.test import Client, TestCase
 from django.utils import timezone
 
-from buses.models import Announcement, BusService, BusStop, FareInfo, FavoriteRoute, ServiceStopTiming
+from buses.models import Announcement, BusService, BusStop, FareInfo, FavoriteRoute, Feedback, ServiceStopTiming
 from buses.views import haversine_km
 
 
@@ -64,6 +64,53 @@ class NearbyStopsTests(TestCase):
         self.assertEqual(len(data["missing_coordinates"]), 1)
         self.assertEqual(data["stops"][0]["services"][0]["service_id"], "BUS_T1")
         self.assertEqual(data["stops"][0]["services"][0]["next_departure"], "09:05:00")
+
+    def test_reranks_nearby_stops_using_road_walking_distances(self):
+        # Mock Valhalla matrix so Manipal (farther by air from Udupi test point)
+        # has a shorter walking route than Kundapur and even Udupi, verifying road sort + +3 km offset.
+        mock_matrix = [(6200, 4800), (1400, 1100), (35000, 27000)]
+        with patch("buses.views._valhalla_pedestrian_matrix", return_value=mock_matrix):
+            resp = self.client.post("/api/stops/nearby/", {"lat": "13.3410", "lng": "74.7425", "limit": "5"})
+        self.assertEqual(resp.status_code, 200)
+        data = json.loads(resp.content)
+        self.assertEqual(data["stops"][0]["name"], "Manipal Tiger Circle")
+        self.assertEqual(data["stops"][0]["walking_distance_m"], 4400)
+        self.assertEqual(data["stops"][0]["walking_distance_text"], "4.4 km")
+        self.assertEqual(data["stops"][0]["walking_duration_text"], "58 mins")
+        self.assertEqual(data["stops"][0]["distance_source"], "osm_pedestrian")
+        self.assertTrue(data["stops"][0]["route_distance_accurate"])
+
+    def test_falls_back_to_osrm_road_distance_when_valhalla_fails(self):
+        with patch("buses.views._valhalla_pedestrian_matrix", return_value=None), \
+                patch("buses.views._osrm_driving_matrix", return_value=[(320, 240), (5400, 4050), (36000, 27000)]):
+            resp = self.client.post("/api/stops/nearby/", {"lat": "13.3410", "lng": "74.7425", "limit": "5"})
+        self.assertEqual(resp.status_code, 200)
+        data = json.loads(resp.content)
+        self.assertEqual(data["stops"][0]["distance_source"], "osm_road")
+        self.assertEqual(data["stops"][0]["walking_distance_m"], 3320)
+        self.assertEqual(data["stops"][0]["walking_distance_text"], "3.3 km")
+        self.assertEqual(data["stops"][0]["walking_duration_text"], "42 mins")
+
+    def test_nearby_walk_route_rejects_invalid_and_decodes_polyline(self):
+        bad = self.client.get("/api/stops/nearby/route/", {"from_lat": "99", "from_lng": "74.74", "to_lat": "13.34", "to_lng": "74.75"})
+        self.assertEqual(bad.status_code, 400)
+
+        from buses.views import _decode_polyline6
+        decoded = _decode_polyline6("gv_mXuiaqmCo@yXt@_OpA{ET{@HkLIkIHoBl@kNr")
+        self.assertGreater(len(decoded), 4)
+        self.assertAlmostEqual(decoded[0][0], 13.337, delta=0.01)
+        self.assertAlmostEqual(decoded[0][1], 74.745, delta=0.01)
+
+        with patch("buses.views.urlopen", side_effect=OSError("offline")):
+            resp = self.client.get("/api/stops/nearby/route/", {
+                "from_lat": "13.3410", "from_lng": "74.7425",
+                "to_lat": "13.3525", "to_lng": "74.7868",
+            })
+        self.assertEqual(resp.status_code, 200)
+        payload = json.loads(resp.content)
+        self.assertEqual(payload["provider"], "straight_fallback")
+        self.assertGreater(payload["distance_meters"], 7500)
+        self.assertEqual(len(payload["coordinates"]), 2)
 
 
 class JourneyCountdownTests(TestCase):
@@ -532,4 +579,75 @@ class PassengerRegistrationPasswordTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "at least 4 characters")
+
+
+class FeedbackTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.admin_user = user_model.objects.create_user(
+            username="fb-admin", password="test-pass-123", is_staff=True, is_superuser=True
+        )
+        self.passenger = user_model.objects.create_user(
+            username="fb-passenger", password="test-pass-123"
+        )
+
+    def test_visitor_and_passenger_feedback_validation_and_delivery(self):
+        bad_empty = self.client.post("/api/feedback/", {"name": "", "message": "Hello"})
+        self.assertEqual(bad_empty.status_code, 400)
+
+        bad_email = self.client.post("/api/feedback/", {
+            "name": "Asha", "email": "not-an-email", "message": "Add morning bus"
+        })
+        self.assertEqual(bad_email.status_code, 400)
+
+        res = self.client.post("/api/feedback/", {
+            "name": "Asha", "email": "asha@example.com", "message": "Please add a 7:15 AM bus from Kota."
+        })
+        self.assertEqual(res.status_code, 201)
+        guest_fb = Feedback.objects.get(name="Asha")
+        self.assertEqual(guest_fb.status, Feedback.STATUS_NEW)
+        self.assertIsNone(guest_fb.user)
+
+        self.client.force_login(self.passenger)
+        res2 = self.client.post("/api/feedback/", {
+            "name": "Ramesh", "email": "", "message": "Kundapur stop board needs timing."
+        })
+        self.assertEqual(res2.status_code, 201)
+        user_fb = Feedback.objects.get(name="Ramesh")
+        self.assertEqual(user_fb.user, self.passenger)
+
+    def test_admin_dashboard_and_django_admin_receive_and_update_feedback(self):
+        item = Feedback.objects.create(
+            name="Kavya",
+            email="kavya@example.com",
+            message="Update Brahmavar express arrival timing.",
+        )
+
+        # Passenger cannot view admin dashboard or change feedback status
+        self.client.force_login(self.passenger)
+        self.assertEqual(self.client.get("/auth/admin/dashboard/").status_code, 403)
+        self.assertEqual(
+            self.client.post(f"/auth/admin/feedback/{item.pk}/status/", {"status": "reviewed"}).status_code,
+            403,
+        )
+
+        # Staff admin sees feedback on dashboard, updates status, and sees it in Django Admin
+        self.client.force_login(self.admin_user)
+        dash = self.client.get("/auth/admin/dashboard/")
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, "Kavya")
+        self.assertContains(dash, "kavya@example.com")
+        self.assertContains(dash, "Update Brahmavar express arrival timing.")
+        self.assertContains(dash, "/admin/buses/feedback/")
+
+        updated = self.client.post(
+            f"/auth/admin/feedback/{item.pk}/status/", {"status": Feedback.STATUS_RESOLVED}
+        )
+        self.assertEqual(updated.status_code, 302)
+        item.refresh_from_db()
+        self.assertEqual(item.status, Feedback.STATUS_RESOLVED)
+
+        admin_list = self.client.get("/admin/buses/feedback/")
+        self.assertEqual(admin_list.status_code, 200)
+        self.assertContains(admin_list, "Kavya")
 

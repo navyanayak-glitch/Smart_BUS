@@ -2,15 +2,17 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db.models import Q
 from django.http import HttpResponseForbidden, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import LoginForm, RegistrationForm
-from .models import Announcement, BusService, BusStop, ServiceStopTiming
+from .models import Announcement, BusService, BusStop, Feedback, ServiceStopTiming
 
 User = get_user_model()
 
@@ -101,13 +103,32 @@ def user_home(request):
 def admin_dashboard(request):
     if not request.user.is_staff:
         return HttpResponseForbidden("Administrator access is required.")
+    feedback_qs = Feedback.objects.select_related("user").all()
     return render(request, "buses/auth/admin_dashboard.html", {
         "service_count": BusService.objects.count(),
         "stop_count": BusStop.objects.count(),
         "timing_count": ServiceStopTiming.objects.count(),
         "announcement_count": Announcement.objects.count(),
+        "feedback_count": feedback_qs.count(),
+        "new_feedback_count": feedback_qs.filter(status=Feedback.STATUS_NEW).count(),
+        "feedback_list": list(feedback_qs[:50]),
         "admin_url": reverse("admin:index"),
     })
+
+
+@login_required(login_url="smartbus-admin-login")
+@require_POST
+def admin_feedback_status(request, feedback_id):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Administrator access is required.")
+    item = get_object_or_404(Feedback, pk=feedback_id)
+    action = request.POST.get("status", "").strip()
+    if action == "delete":
+        item.delete()
+    elif action in {Feedback.STATUS_NEW, Feedback.STATUS_REVIEWED, Feedback.STATUS_RESOLVED}:
+        item.status = action
+        item.save(update_fields=["status", "updated_at"])
+    return redirect(f"{reverse('smartbus-admin-dashboard')}#feedback-inbox")
 
 
 @require_POST
@@ -166,3 +187,34 @@ def announcements_list(request):
     response = JsonResponse({"announcements": items})
     response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
+
+
+@require_POST
+def submit_feedback(request):
+    """Store route/stop feedback from visitors or passengers so admins receive it immediately."""
+    name = request.POST.get("name", "").strip()
+    email = request.POST.get("email", "").strip()
+    message = request.POST.get("message", "").strip()
+    if not name or not message:
+        return JsonResponse({"detail": "Please enter both your name and feedback message."}, status=400)
+    if len(name) > 120:
+        return JsonResponse({"detail": "Name must be 120 characters or fewer."}, status=400)
+    if len(message) > 2000:
+        return JsonResponse({"detail": "Feedback message must be 2000 characters or fewer."}, status=400)
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError:
+            return JsonResponse({"detail": "Please enter a valid email address."}, status=400)
+    item = Feedback.objects.create(
+        name=name,
+        email=email,
+        message=message,
+        user=request.user if request.user.is_authenticated else None,
+    )
+    return JsonResponse({
+        "id": item.pk,
+        "status": item.status,
+        "message": "Feedback received by SmartBus admin.",
+        "createdAt": item.created_at.isoformat(),
+    }, status=201)

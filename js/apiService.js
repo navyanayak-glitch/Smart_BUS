@@ -123,6 +123,23 @@ const SmartBusAPI = (() => {
       return data;
     },
 
+    /** Fetch real street/walking route geometry between user location and a bus stop. */
+    async getNearbyWalkRoute(fromLat, fromLng, toLat, toLng) {
+      if (!USE_REMOTE_API) throw new Error(trDyn("Nearby routes need the connected database API."));
+      const qs = new URLSearchParams({
+        from_lat: String(fromLat),
+        from_lng: String(fromLng),
+        to_lat: String(toLat),
+        to_lng: String(toLng),
+      });
+      const res = await fetch(`${API_BASE_URL}/stops/nearby/route/?${qs.toString()}`, {
+        headers: { Accept: "application/json" },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(trDyn(data.detail || `Walking route unavailable (${res.status}).`));
+      return data;
+    },
+
     /** Load the signed-in passenger's saved service segments. */
     async getFavoriteRoutes() {
       const res = await fetch(`${API_BASE_URL}/favorites/`, {
@@ -161,6 +178,36 @@ const SmartBusAPI = (() => {
         const error = new Error(trDyn(data.detail || `Favourite update failed (${res.status}).`));
         error.loginRequired = Boolean(data.loginRequired);
         throw error;
+      }
+      return data;
+    },
+
+    /** Submit passenger feedback so SmartBus administrators receive it immediately. */
+    async submitFeedback({ name, email = "", message }) {
+      if (!USE_REMOTE_API) throw new Error(trDyn("Submitting feedback requires the connected Django server."));
+      const csrfRes = await fetch(`${API_BASE_URL}/csrf/`, {
+        credentials: "include",
+        headers: { Accept: "application/json" }
+      });
+      const csrfData = await csrfRes.json().catch(() => ({}));
+      if (!csrfRes.ok || !csrfData.csrfToken) {
+        throw new Error(trDyn("Could not prepare a secure feedback request. Refresh the page and try again."));
+      }
+      const body = new URLSearchParams({
+        name: String(name || "").trim(),
+        email: String(email || "").trim(),
+        message: String(message || "").trim(),
+        csrfmiddlewaretoken: csrfData.csrfToken
+      });
+      const res = await fetch(`${API_BASE_URL}/feedback/`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Accept: "application/json" },
+        body
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(trDyn(data.detail || `Feedback could not be submitted (${res.status}).`));
       }
       return data;
     },

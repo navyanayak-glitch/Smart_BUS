@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Announcement, BusService, BusStop, ServiceStopTiming
+from .models import Announcement, BusService, BusStop, Feedback, ServiceStopTiming
 
 
 @admin.register(BusService)
@@ -57,3 +57,26 @@ class AnnouncementAdmin(admin.ModelAdmin):
             obj.created_by = request.user
         obj.updated_by = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(Feedback)
+class FeedbackAdmin(admin.ModelAdmin):
+    list_display = ("name", "email", "short_message", "status", "user", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("name", "email", "message", "admin_notes", "user__username")
+    readonly_fields = ("user", "created_at", "updated_at")
+    ordering = ("-created_at", "-id")
+    actions = ("mark_as_reviewed", "mark_as_resolved")
+
+    @admin.display(description="Message")
+    def short_message(self, obj):
+        text = obj.message.strip()
+        return text if len(text) <= 80 else f"{text[:77]}..."
+
+    @admin.action(description="Mark selected feedback as Reviewed")
+    def mark_as_reviewed(self, request, queryset):
+        queryset.update(status=Feedback.STATUS_REVIEWED)
+
+    @admin.action(description="Mark selected feedback as Resolved")
+    def mark_as_resolved(self, request, queryset):
+        queryset.update(status=Feedback.STATUS_RESOLVED)
