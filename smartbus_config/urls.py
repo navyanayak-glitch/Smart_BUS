@@ -30,6 +30,8 @@ def _serve_frontend_file(rel_path):
     if not str(target).startswith(str(base)) or not target.is_file():
         raise Http404("File not found")
     content_type, _ = mimetypes.guess_type(str(target))
+    if target.suffix == ".svg":
+        content_type = "image/svg+xml"
     return FileResponse(open(target, "rb"), content_type=content_type or "application/octet-stream")
 
 
@@ -38,7 +40,7 @@ def frontend_home(request):
 
 
 def frontend_page(request, page_name):
-    if page_name not in {"index.html", "route-map.html", "admin.html"}:
+    if page_name not in {"index.html", "route-map.html", "admin.html", "favicon.svg"}:
         raise Http404("Page not found")
     return _serve_frontend_file(page_name)
 
@@ -100,6 +102,7 @@ urlpatterns = [
     path('api/departures/', bus_views.departures, name='api-departures'),
     path('api/routes/popular/', bus_views.popular_routes, name='api-popular-routes'),
     path('api/routes/<str:route_id>/', bus_views.popular_route_detail, name='api-route-detail'),
+    path('favicon.ico', lambda request: _serve_frontend_file("favicon.svg")),
     path('<str:page_name>', frontend_page, name='smartbus-frontend-page'),
     path('<str:folder>/<path:filename>', frontend_asset, name='smartbus-frontend-asset'),
 ]
