@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "smartbus_config/wsgi.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{data/**,buses/tests.py}"
+    }
+  }
+}
